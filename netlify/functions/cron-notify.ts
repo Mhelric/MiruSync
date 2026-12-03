@@ -128,9 +128,9 @@ export default async function handler(req?: Request): Promise<Response> {
     media_id: string;
   }> = [];
 
-  // 1. Check recently aired Anime episodes
+  // 1. Check recently aired Anime episodes (past 24h so daily Vercel cron catches all releases)
   const nowSec = Math.floor(Date.now() / 1000);
-  const oneHourAgo = nowSec - 3600;
+  const oneDayAgo = nowSec - 24 * 3600;
 
   try {
     const gqlRes = await fetch(ANILIST_ENDPOINT, {
@@ -138,7 +138,7 @@ export default async function handler(req?: Request): Promise<Response> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query: RECENT_AIRED_QUERY,
-        variables: { start: oneHourAgo, end: nowSec },
+        variables: { start: oneDayAgo, end: nowSec },
       }),
     });
 

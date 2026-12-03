@@ -10,6 +10,7 @@ import {
 } from '@mirusync/core';
 import { MobileLayout } from '../layouts/MobileLayout';
 import { API_BASE, saveMobileSession } from '../lib/mobileAuth';
+import { requestMobileNotificationPermissions } from '../lib/mobileSyncWidgets';
 import {
   updateAppearancePrefs,
   useAppearancePrefs,
@@ -235,11 +236,15 @@ export function MobileSettingsPage() {
             <input
               type="checkbox"
               checked={settings.notifications_enabled}
-              onChange={(e) =>
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                if (enabled) {
+                  void requestMobileNotificationPermissions();
+                }
                 void updateSettings({
-                  notifications_enabled: e.target.checked,
-                })
-              }
+                  notifications_enabled: enabled,
+                });
+              }}
               className="h-4 w-4 accent-sky-500"
             />
           </label>

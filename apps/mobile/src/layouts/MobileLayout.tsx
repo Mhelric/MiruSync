@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Compass, Download, Home, Search, Settings, Tv, User } from 'lucide-react';
 import { useAuthStore } from '@mirusync/core';
 import { AniListIcon, MalIcon, MiruSyncLogo } from '../components/BrandIcons';
+import { MobileNotificationBell } from '../components/MobileNotificationBell';
 import { MobileQuickSearchModal } from '../components/MobileQuickSearchModal';
 import { openUpdateModal, useUpdateState } from '../lib/updateStore';
 
@@ -75,19 +76,21 @@ export function MobileLayout({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="h-9 w-9 rounded-xl border border-slate-800/90 bg-slate-900/75 flex items-center justify-center text-slate-300 active:scale-90 transition-transform cursor-pointer"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl border border-slate-800/90 bg-slate-900/75 flex items-center justify-center text-slate-300 active:scale-90 transition-transform cursor-pointer"
             >
               <Search className="h-4 w-4" />
             </button>
 
+            <MobileNotificationBell />
+
             <NavLink
               to="/profile"
-              className="flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/75 pl-1 pr-2 py-1"
+              className="flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/75 pl-1 pr-2 py-0.5 sm:py-1"
             >
               {session?.user.avatarUrl ? (
                 <img
@@ -111,7 +114,7 @@ export function MobileLayout({
               to="/settings"
               aria-label="Settings"
               className={({ isActive }) =>
-                `h-9 w-9 rounded-xl border flex items-center justify-center transition-colors ${
+                `h-8 w-8 sm:h-9 sm:w-9 rounded-xl border flex items-center justify-center transition-colors ${
                   isActive
                     ? 'border-sky-500/40 bg-sky-500/15 text-sky-400'
                     : 'border-slate-800/90 bg-slate-900/75 text-slate-300'

@@ -1,6 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Preferences } from '@capacitor/preferences';
-import { formatMediaTitle, type ListEntry } from '@mirusync/core';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { formatMediaTitle, type AppNotification, type ListEntry } from '@mirusync/core';
+
+export const EPISODE_CHANNEL_ID = 'mirusync_episodes';
+const NOTIFIED_IDS_KEY = 'mirusync_notified_ids_v1';
 
 interface WidgetItem {
   title: string;
@@ -26,6 +31,89 @@ function isInQuietHours(
     return mins >= startMins && mins <= endMins;
   }
   return mins >= startMins || mins <= endMins;
+}
+
+async function ensureLocalChannelAndPermission(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  let perm = await LocalNotifications.checkPermissions();
+  if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') {
+    perm = await LocalNotifications.requestPermissions();
+  }
+  if (perm.display !== 'granted') return false;
+
+  try {
+    await LocalNotifications.createChannel({
+      id: EPISODE_CHANNEL_ID,
+      name: 'Episode & Release Alerts',
+      description: 'Notifications when followed anime or manga release new episodes or chapters',
+      importance: 4,
+      visibility: 1,
+      lights: true,
+      vibration: true,
+    });
+  } catch {
+    // Android < 8.0 does not require channels
+  }
+  return true;
+}
+
+export async function requestMobileNotificationPermissions(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  const localOk = await ensureLocalChannelAndPermission().catch(() => false);
+  try {
+    const pushPerm = await PushNotifications.checkPermissions();
+    if (pushPerm.receive === 'prompt' || pushPerm.receive === 'prompt-with-rationale') {
+      await PushNotifications.requestPermissions();
+    }
+  } catch {
+    // Ignore if FCM unavailable
+  }
+  return localOk;
+}
+
+export async function notifyUnreadServerAlerts(
+  items: AppNotification[],
+  notificationsEnabled: boolean,
+  quietHours: { start: string; end: string } | null
+): Promise<void> {
+  if (!notificationsEnabled || items.length === 0) return;
+  if (isInQuietHours(Date.now(), quietHours)) return;
+
+  try {
+    const ok = await ensureLocalChannelAndPermission();
+    if (!ok) return;
+
+    let seen: string[] = [];
+    try {
+      const raw = localStorage.getItem(NOTIFIED_IDS_KEY);
+      if (raw) seen = JSON.parse(raw) as string[];
+    } catch {
+      seen = [];
+    }
+    const seenSet = new Set(seen);
+
+    const freshUnread = items.filter((n) => !n.read && !seenSet.has(n.id)).slice(0, 5);
+    if (freshUnread.length === 0) return;
+
+    const baseId = Math.floor(Date.now() % 100_000) + 20_000;
+    await LocalNotifications.schedule({
+      notifications: freshUnread.map((n, idx) => ({
+        id: baseId + idx,
+        title: n.title,
+        body: n.body,
+        channelId: EPISODE_CHANNEL_ID,
+        schedule: { at: new Date(Date.now() + 800 * (idx + 1)), allowWhileIdle: true },
+        extra: n.media_id
+          ? { mediaId: n.media_id, mediaType: n.type === 'chapter' ? 'MANGA' : 'ANIME' }
+          : undefined,
+      })),
+    });
+
+    const updated = [...seen, ...freshUnread.map((n) => n.id)].slice(-200);
+    localStorage.setItem(NOTIFIED_IDS_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore when running outside Capacitor native runtime
+  }
 }
 
 export async function syncAiringNotificationsAndWidget(
@@ -70,17 +158,15 @@ export async function syncAiringNotificationsAndWidget(
   if (!notificationsEnabled) return;
 
   try {
-    let perm = await LocalNotifications.checkPermissions();
-    if (perm.display === 'prompt') {
-      perm = await LocalNotifications.requestPermissions();
-    }
-    if (perm.display !== 'granted') return;
+    const ok = await ensureLocalChannelAndPermission();
+    if (!ok) return;
 
     const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length > 0) {
-      await LocalNotifications.cancel({
-        notifications: pending.notifications.map((n) => ({ id: n.id })),
-      });
+    const airingIds = pending.notifications
+      .filter((n) => n.id >= 10000 && n.id < 20000)
+      .map((n) => ({ id: n.id }));
+    if (airingIds.length > 0) {
+      await LocalNotifications.cancel({ notifications: airingIds });
     }
 
     const toSchedule = upcoming
@@ -93,7 +179,12 @@ export async function syncAiringNotificationsAndWidget(
         id: 10000 + idx,
         title: `${formatMediaTitle(e.media, titleLang)} — Ep ${e.media.nextAiring!.episode}`,
         body: 'New episode is airing now!',
-        schedule: { at: new Date(e.media.nextAiring!.airingAt * 1000) },
+        channelId: EPISODE_CHANNEL_ID,
+        schedule: {
+          at: new Date(e.media.nextAiring!.airingAt * 1000),
+          allowWhileIdle: true,
+        },
+        extra: { mediaId: e.media.id, mediaType: 'ANIME' },
       }));
 
     if (toSchedule.length > 0) {

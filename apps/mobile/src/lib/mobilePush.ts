@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { API_BASE } from './mobileAuth';
+import { EPISODE_CHANNEL_ID } from './mobileSyncWidgets';
 
 let registeredForUser: string | null = null;
 
@@ -46,6 +48,24 @@ export async function registerMobilePush(
         });
       } catch {
         // Will retry on next app session
+      }
+    });
+
+    await PushNotifications.addListener('pushNotificationReceived', async (notification) => {
+      try {
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id: Math.floor(Date.now() % 100_000) + 30_000,
+              title: notification.title || 'MiruSync Update',
+              body: notification.body || 'New episode or chapter update available!',
+              channelId: EPISODE_CHANNEL_ID,
+              schedule: { at: new Date(Date.now() + 250) },
+            },
+          ],
+        });
+      } catch {
+        // Ignore
       }
     });
 

@@ -14,6 +14,7 @@ import { Download, LogOut, Sparkles, X } from 'lucide-react';
 import {
   useAuthStore,
   useMediaList,
+  useNotifications,
   useSettingsStore,
   useSettingsSync,
 } from '@mirusync/core';
@@ -22,7 +23,10 @@ import {
   exchangeMobileCallbackUrl,
   loadMobileSession,
 } from './lib/mobileAuth';
-import { syncAiringNotificationsAndWidget } from './lib/mobileSyncWidgets';
+import {
+  notifyUnreadServerAlerts,
+  syncAiringNotificationsAndWidget,
+} from './lib/mobileSyncWidgets';
 import { registerMobilePush } from './lib/mobilePush';
 import {
   closeUpdateModal,
@@ -130,6 +134,11 @@ function MobileBackgroundSync() {
   useSettingsSync(MOBILE_SUPABASE_URL, MOBILE_SUPABASE_ANON_KEY, API_BASE);
   const session = useAuthStore((s) => s.session);
   const { data: animeList } = useMediaList('ANIME', undefined, API_BASE);
+  const { items: notifications } = useNotifications(
+    MOBILE_SUPABASE_URL,
+    MOBILE_SUPABASE_ANON_KEY,
+    API_BASE
+  );
   const notificationsEnabled = useSettingsStore(
     (s) => s.settings.notifications_enabled
   );
@@ -150,6 +159,11 @@ function MobileBackgroundSync() {
       titleLang
     );
   }, [animeList, notificationsEnabled, quietHours, titleLang]);
+
+  useEffect(() => {
+    if (!notifications.length) return;
+    void notifyUnreadServerAlerts(notifications, notificationsEnabled, quietHours);
+  }, [notifications, notificationsEnabled, quietHours]);
 
   return null;
 }
