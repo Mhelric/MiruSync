@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Minus, Plus, Trash2, X } from 'lucide-react';
 import {
   formatMediaTitle,
   type EntryUpdate,
   type ListEntry,
   type ListStatus,
 } from '@mirusync/core';
+import { SpringModal } from './motion/TactilePrimitives';
+import { SPRING_SNAPPY, SPRING_TACTILE } from '../lib/springs';
+import { pushToast } from '../lib/toast';
 
 interface EditEntryModalProps {
   entry: ListEntry;
@@ -30,6 +34,7 @@ export function EditEntryModal({
   onDelete,
 }: EditEntryModalProps) {
   const { media } = entry;
+  const displayTitle = formatMediaTitle(media, 'romaji');
   const [status, setStatus] = useState<ListStatus>(entry.status);
   const [progress, setProgress] = useState<number>(entry.progress);
   const [progressVolumes, setProgressVolumes] = useState<number>(
@@ -45,6 +50,12 @@ export function EditEntryModal({
 
   const maxProgress = media.type === 'ANIME' ? media.episodes : media.chapters;
 
+  function clampProgress(next: number) {
+    if (next < 0) return 0;
+    if (maxProgress && next > maxProgress) return maxProgress;
+    return next;
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     onSave({
@@ -59,40 +70,50 @@ export function EditEntryModal({
       repeat,
       notes: notes || undefined,
     });
+    pushToast('Entry updated', { detail: displayTitle, tone: 'success' });
     onClose();
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-6 shadow-2xl">
+    <SpringModal
+      open
+      onClose={onClose}
+      align="bottom-mobile"
+      className="max-w-lg"
+      ariaLabel={`Edit ${displayTitle}`}
+    >
+      <div className="max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-slate-700/80 bg-slate-900 p-5 sm:p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4 mb-5">
-          <div>
-            <p className="text-xs font-mono uppercase text-sky-400">
-              Edit {media.type}
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-sky-400">
+              {media.type === 'ANIME' ? 'Edit anime entry' : 'Edit manga entry'}
             </p>
-            <h2 className="text-lg font-bold text-slate-50 line-clamp-1">
-              {formatMediaTitle(media, 'romaji')}
+            <h2 className="text-lg font-bold text-slate-50 line-clamp-1 mt-0.5">
+              {displayTitle}
             </h2>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
+            transition={SPRING_SNAPPY}
             onClick={onClose}
+            aria-label="Close modal"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer"
           >
             <X className="h-4 w-4" />
-          </button>
+          </motion.button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ListStatus)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                className="tactile-well w-full rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -103,40 +124,85 @@ export function EditEntryModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
-                Score (0–10)
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                {media.type === 'ANIME' ? 'Episodes watched' : 'Chapters read'}
+                {maxProgress ? ` of ${maxProgress}` : ''}
               </label>
-              <input
-                type="number"
-                min={0}
-                max={10}
-                value={score10}
-                onChange={(e) => setScore10(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-              />
+              <div className="flex items-center gap-1.5">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={() => setProgress((p) => clampProgress(p - 1))}
+                  aria-label="Decrease progress"
+                  className="h-9 w-9 shrink-0 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-800 flex items-center justify-center text-slate-200 cursor-pointer"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </motion.button>
+                <input
+                  type="number"
+                  min={0}
+                  max={maxProgress ?? undefined}
+                  value={progress}
+                  onChange={(e) => setProgress(clampProgress(Number(e.target.value)))}
+                  className="tactile-well w-full rounded-lg px-3 py-2 text-sm font-mono text-center text-slate-100 focus:outline-none"
+                />
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={() => setProgress((p) => clampProgress(p + 1))}
+                  aria-label="Increase progress"
+                  className="h-9 w-9 shrink-0 rounded-lg border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 flex items-center justify-center text-sky-300 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </motion.button>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
-                {media.type === 'ANIME' ? 'Episodes Watched' : 'Chapters Read'}
-                {maxProgress ? ` (max ${maxProgress})` : ''}
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={maxProgress ?? undefined}
-                value={progress}
-                onChange={(e) => setProgress(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
-              />
+          {/* Tactile Score Strip */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-slate-400">Score</label>
+              <span className="text-xs font-mono text-amber-300">
+                {score10 > 0 ? `${score10} / 10` : 'Unrated'}
+              </span>
             </div>
+            <div className="grid grid-cols-11 gap-1 rounded-lg border border-slate-800 bg-slate-950/70 p-1">
+              {Array.from({ length: 11 }, (_, n) => {
+                const active = score10 === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setScore10(n)}
+                    className={`relative h-8 rounded-md text-xs font-mono font-medium cursor-pointer transition-colors ${
+                      active ? 'text-slate-950 font-bold' : 'text-slate-400 hover:text-slate-100'
+                    }`}
+                    title={n === 0 ? 'Unrated' : `Rate ${n}/10`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="edit-score-pill"
+                        transition={SPRING_TACTILE}
+                        className={`absolute inset-0 rounded-md ${
+                          n === 0 ? 'bg-slate-400' : 'bg-amber-400'
+                        }`}
+                      />
+                    )}
+                    <span className="relative z-10">{n === 0 ? '–' : n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {media.type === 'MANGA' ? (
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">
-                  Volumes Read
+                <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                  Volumes read
                 </label>
                 <input
                   type="number"
@@ -144,12 +210,12 @@ export function EditEntryModal({
                   max={media.volumes ?? undefined}
                   value={progressVolumes}
                   onChange={(e) => setProgressVolumes(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  className="tactile-well w-full rounded-lg px-3 py-2 text-sm font-mono text-slate-100 focus:outline-none"
                 />
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">
+                <label className="block text-xs font-medium text-slate-400 mb-1.5">
                   Rewatches
                 </label>
                 <input
@@ -157,39 +223,38 @@ export function EditEntryModal({
                   min={0}
                   value={repeat}
                   onChange={(e) => setRepeat(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  className="tactile-well w-full rounded-lg px-3 py-2 text-sm font-mono text-slate-100 focus:outline-none"
                 />
               </div>
             )}
-          </div>
 
-          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
-                Start Date
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                Start date
               </label>
               <input
                 type="date"
                 value={startedAt}
                 onChange={(e) => setStartedAt(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                className="tactile-well w-full rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none"
               />
             </div>
+
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
-                Finish Date
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                Finish date
               </label>
               <input
                 type="date"
                 value={completedAt}
                 onChange={(e) => setCompletedAt(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                className="tactile-well w-full rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">
               Notes
             </label>
             <textarea
@@ -197,41 +262,47 @@ export function EditEntryModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Personal notes..."
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 resize-none"
+              className="tactile-well w-full rounded-lg px-3 py-2 text-sm text-slate-100 resize-none focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2">
-            <button
+          <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_SNAPPY}
               onClick={() => {
                 onDelete(media.id);
+                pushToast('Removed from list', { detail: displayTitle, tone: 'danger' });
                 onClose();
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-xs font-medium text-rose-300 transition-colors cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Remove
-            </button>
+            </motion.button>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer"
+                className="rounded-lg border border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer tactile-press"
               >
                 Cancel
               </button>
-              <button
+              <motion.button
                 type="submit"
+                whileTap={{ scale: 0.95 }}
+                whileHover={{ y: -1 }}
+                transition={SPRING_SNAPPY}
                 className="rounded-lg bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors cursor-pointer"
               >
-                Save Changes
-              </button>
+                Save changes
+              </motion.button>
             </div>
           </div>
         </form>
       </div>
-    </div>
+    </SpringModal>
   );
 }

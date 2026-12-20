@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
+  BarChart3,
   BookOpen,
   LogOut,
-  Sparkles,
   Star,
   Tv,
 } from 'lucide-react';
@@ -22,6 +23,14 @@ import {
 } from '@mirusync/core';
 import { DesktopLayout } from '../layouts/DesktopLayout';
 import { AniListIcon, MalIcon } from '../components/BrandIcons';
+import {
+  RollingNumber,
+  SpringModal,
+  SpringProgressBar,
+  SpringSegmentedControl,
+  TactilePosterCard,
+} from '../components/motion/TactilePrimitives';
+import { SPRING_SNAPPY } from '../lib/springs';
 
 const STATUS_LABELS: { key: ListStatus; label: string; color: string }[] = [
   { key: 'CURRENT', label: 'Watching / Reading', color: 'bg-sky-500' },
@@ -369,7 +378,7 @@ function ActivityHeatmapSection({ grid }: { grid: HeatmapGridData }) {
                         onFocus={() => setHovered(cell)}
                         title={`${cell.amount} ${cell.amount === 1 ? 'update' : 'updates'} on ${cell.label}`}
                         aria-label={`${cell.amount} updates on ${cell.label}`}
-                        className={`w-full aspect-square rounded-[2px] transition-opacity hover:ring-1 hover:ring-slate-300 focus:outline-none gh-cell-${cell.level}`}
+                        className={`w-full aspect-square rounded-[2px] transition-transform duration-150 hover:scale-125 hover:z-10 hover:ring-1 hover:ring-slate-300 focus:outline-none gh-cell-${cell.level}`}
                       />
                     )
                   )}
@@ -435,23 +444,21 @@ function FavoritesSection({
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                tab === t.key
-                  ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              {t.label}
-              <span className="font-mono text-[10px] opacity-80">{t.count}</span>
-            </button>
-          ))}
-        </div>
+        <SpringSegmentedControl<'ANIME' | 'MANGA' | 'CHARACTER'>
+          layoutId="profile-favorites-tab"
+          value={tab}
+          onChange={setTab}
+          buttonClassName="px-3 py-1 text-xs"
+          options={tabs.map((t) => ({
+            key: t.key,
+            label: (
+              <>
+                <span>{t.label}</span>
+                <span className="font-mono text-[10px] opacity-75">{t.count}</span>
+              </>
+            ),
+          }))}
+        />
       </div>
 
       {isLoading && activeItems.length === 0 ? (
@@ -473,22 +480,22 @@ function FavoritesSection({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {activeItems.map((item) => {
             const cardInner = (
-              <div className="group rounded-xl border border-slate-800/80 bg-slate-950/60 overflow-hidden hover:border-sky-500/40 transition-all h-full flex flex-col">
+              <TactilePosterCard className="group rounded-xl overflow-hidden h-full flex flex-col">
                 <div className="relative aspect-[3/4] bg-slate-800 overflow-hidden">
                   {item.imageUrl ? (
                     <img
                       src={item.imageUrl}
                       alt={item.title}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center text-slate-500">
-                      <Sparkles className="h-6 w-6" />
+                      <Star className="h-6 w-6" />
                     </div>
                   )}
                   {item.score && item.score > 0 && (
-                    <span className="absolute top-2 right-2 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-amber-300 flex items-center gap-1">
+                    <span className="absolute top-2 right-2 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-amber-300 flex items-center gap-1 border border-white/10">
                       <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
                       {item.score}%
                     </span>
@@ -500,10 +507,10 @@ function FavoritesSection({
                   </div>
                   <div className="text-[10px] text-slate-400 truncate">
                     {item.subtitle ??
-                      (item.kind === 'CHARACTER' ? 'Favorite Character' : item.kind)}
+                      (item.kind === 'CHARACTER' ? 'Favorite character' : item.kind)}
                   </div>
                 </div>
-              </div>
+              </TactilePosterCard>
             );
 
             if (item.kind === 'CHARACTER') {
@@ -741,15 +748,24 @@ export function ProfilePage() {
                       <AniListIcon className="h-6 w-6 rounded-md shrink-0" />
                     )}
                   </span>
-                  <button
+                  <Link
+                    to="/recap"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 hover:border-sky-500/40 px-2.5 py-1 text-xs font-medium text-slate-200 hover:text-sky-300 transition-colors tactile-press"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    Recap
+                  </Link>
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.94 }}
+                    transition={SPRING_SNAPPY}
                     onClick={() => setConfirmLogout(true)}
                     title="Sign out"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1 text-xs font-medium text-rose-300 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    Sign Out
-                  </button>
+                    Sign out
+                  </motion.button>
                 </div>
                 {profileDetails?.about && (
                   <p className="text-xs text-slate-300 mt-2 max-w-2xl line-clamp-2">
@@ -778,40 +794,44 @@ export function ProfilePage() {
         </section>
 
         {/* Stat Tiles */}
-        <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+        <section className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+          <div className="tactile-card rounded-xl p-4">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Tv className="h-3.5 w-3.5 text-sky-400" />
               Anime
             </div>
-            <div className="mt-1 text-2xl font-bold font-mono">{stats.totalAnime}</div>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <div className="text-xs text-slate-400">Episodes Watched</div>
-            <div className="mt-1 text-2xl font-bold font-mono text-sky-400">
-              {stats.episodesWatched}
+            <div className="mt-1 text-2xl font-bold font-mono">
+              <RollingNumber value={stats.totalAnime} />
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+          <div className="tactile-card rounded-xl p-4">
+            <div className="text-xs text-slate-400">Episodes watched</div>
+            <div className="mt-1 text-2xl font-bold font-mono text-sky-400">
+              <RollingNumber value={stats.episodesWatched} />
+            </div>
+          </div>
+          <div className="tactile-card rounded-xl p-4">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <BookOpen className="h-3.5 w-3.5 text-indigo-400" />
               Manga
             </div>
-            <div className="mt-1 text-2xl font-bold font-mono">{stats.totalManga}</div>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-            <div className="text-xs text-slate-400">Chapters Read</div>
-            <div className="mt-1 text-2xl font-bold font-mono text-indigo-400">
-              {stats.chaptersRead}
+            <div className="mt-1 text-2xl font-bold font-mono">
+              <RollingNumber value={stats.totalManga} />
             </div>
           </div>
-          <div className="col-span-2 md:col-span-1 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+          <div className="tactile-card rounded-xl p-4">
+            <div className="text-xs text-slate-400">Chapters read</div>
+            <div className="mt-1 text-2xl font-bold font-mono text-indigo-400">
+              <RollingNumber value={stats.chaptersRead} />
+            </div>
+          </div>
+          <div className="col-span-2 md:col-span-1 tactile-card rounded-xl p-4">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Star className="h-3.5 w-3.5 text-amber-400" />
-              Mean Score
+              Mean score
             </div>
             <div className="mt-1 text-2xl font-bold font-mono text-amber-300">
-              {stats.meanScore ? `${stats.meanScore}%` : '—'}
+              <RollingNumber value={stats.meanScore ? `${stats.meanScore}%` : '—'} />
             </div>
           </div>
         </section>
@@ -856,12 +876,11 @@ export function ProfilePage() {
                         {count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                      <div
-                        className={`h-full ${color}`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+                    <SpringProgressBar
+                      percent={pct}
+                      colorClass={color}
+                      className="h-2"
+                    />
                   </div>
                 );
               })}
@@ -890,52 +909,46 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {confirmLogout && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
-          onClick={() => setConfirmLogout(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl backdrop-blur-xl bg-slate-900/90 border border-white/15 p-6 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
-                <LogOut className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-100">
-                  Sign out of MiruSync?
-                </h2>
-                <p className="text-xs text-slate-400">
-                  You can sign back in anytime with{' '}
-                  {session?.provider === 'mal' ? 'MyAnimeList' : 'AniList'}.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmLogout(false)}
-                className="rounded-lg border border-slate-700 hover:bg-slate-800 px-4 py-2 text-xs font-medium text-slate-300 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmLogout(false);
-                  void logoutWeb();
-                }}
-                className="rounded-lg bg-rose-500 hover:bg-rose-400 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer"
-              >
-                Sign Out
-              </button>
+      <SpringModal
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        className="max-w-sm"
+        ariaLabel="Sign out confirmation"
+      >
+        <div className="rounded-xl bg-slate-900 border border-slate-700/80 p-5 shadow-2xl space-y-4">
+          <div className="flex items-start gap-3">
+            <LogOut className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <h2 className="text-base font-semibold text-slate-100">
+                Sign out of MiruSync?
+              </h2>
+              <p className="mt-1 text-xs text-slate-400 leading-relaxed">
+                Sign back in anytime with {session?.provider === 'mal' ? 'MyAnimeList' : 'AniList'}.
+              </p>
             </div>
           </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setConfirmLogout(false)}
+              className="rounded-lg border border-slate-700 hover:bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-300 cursor-pointer tactile-press"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmLogout(false);
+                void logoutWeb();
+              }}
+              className="rounded-lg bg-rose-500 hover:bg-rose-400 px-3.5 py-2 text-xs font-semibold text-slate-950 cursor-pointer tactile-press"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
-      )}
+      </SpringModal>
     </DesktopLayout>
   );
 }

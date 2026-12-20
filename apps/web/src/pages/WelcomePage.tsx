@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Smartphone } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, Download } from 'lucide-react';
 import { AniListIcon, MalIcon, MiruSyncLogo } from '../components/BrandIcons';
+import { EASE_FADE, SPRING_SHEET, SPRING_SNAPPY, SPRING_SOFT } from '../lib/springs';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_state: 'Your login session expired or was invalid. Please try again.',
@@ -99,12 +101,12 @@ export function WelcomePage() {
     setTimeout(() => {
       window.location.href =
         provider === 'mal' ? '/api/auth-mal-start' : '/api/auth-al-start';
-    }, 450);
+    }, 420);
   }
 
   return (
-    <main className="relative min-h-screen flex items-center justify-center bg-slate-950 text-slate-50 p-6 overflow-hidden">
-      {/* Animated 4-Anime Scene GIF Background Slideshow */}
+    <main className="surface-grain relative min-h-screen flex flex-col justify-between bg-slate-950 text-slate-50 p-6 sm:p-10 lg:p-14 overflow-hidden">
+      {/* Rotating Anime Scene Backdrop */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-slate-950">
         {prevIndex !== null && (
           <img
@@ -122,107 +124,176 @@ export function WelcomePage() {
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        {/* Vignette & contrast gradient */}
+        {/* Editorial left-weighted scrim for strong contrast without dead centering */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at center, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.88) 78%, rgba(2,6,23,0.96) 100%)',
+              'linear-gradient(105deg, oklch(0.115 0.012 255 / 0.94) 0%, oklch(0.115 0.012 255 / 0.78) 44%, oklch(0.115 0.012 255 / 0.42) 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to top, oklch(0.115 0.012 255 / 0.92) 0%, transparent 45%)',
           }}
         />
       </div>
 
-      <div className="relative z-10 max-w-md w-full flex flex-col gap-4">
-        {/* Glassmorphism Sign-In Card */}
-        <div className="w-full rounded-3xl overflow-hidden backdrop-blur-[2px] bg-slate-900/65 border border-white/15 p-8 shadow-2xl transition-colors duration-500">
-          <div className="flex items-center gap-3 mb-5">
-            <MiruSyncLogo className="h-10 w-10 shadow-lg shadow-sky-500/20" />
-            <div className="text-xl font-bold tracking-tight text-white">
-              Miru<span className="text-sky-400">Sync</span>
-            </div>
-          </div>
-
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            Track anime &amp; manga in one place.
-          </h1>
-          <p className="mt-2 text-sm text-slate-300">
-            Sign in with MyAnimeList or AniList. Same fast experience across Desktop and Android, synced live.
-          </p>
-
-          {authError && (
-            <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/15 backdrop-blur px-3.5 py-2.5 text-xs text-rose-200">
-              {AUTH_ERROR_MESSAGES[authError] ?? `Sign-in failed (${authError}).`}
-            </div>
-          )}
-
-          <div className="mt-6 flex flex-col gap-3">
-            <button
-              type="button"
-              disabled={connectingProvider !== null}
-              onClick={() => handleOAuthConnect('mal')}
-              className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-semibold px-4 py-3 text-sm transition-all shadow-lg shadow-sky-500/20 cursor-pointer disabled:opacity-70"
-            >
-              <MalIcon className="h-5 w-5" />
-              Continue with MyAnimeList
-            </button>
-
-            <button
-              type="button"
-              disabled={connectingProvider !== null}
-              onClick={() => handleOAuthConnect('anilist')}
-              className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 active:scale-[0.99] text-white font-semibold px-4 py-3 text-sm transition-all cursor-pointer disabled:opacity-70"
-            >
-              <AniListIcon className="h-5 w-5" />
-              Continue with AniList
-            </button>
-          </div>
+      {/* Top Brand Mark */}
+      <motion.header
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SPRING_SOFT}
+        className="relative z-10 flex items-center justify-between"
+      >
+        <div className="flex items-center gap-2.5">
+          <MiruSyncLogo className="h-8 w-8" />
+          <span className="font-display text-lg font-bold tracking-tight text-white">
+            Miru<span className="text-sky-400">Sync</span>
+          </span>
         </div>
 
-        {/* Separate Glassmorphism Download APK Box */}
-        <div className="w-full rounded-2xl overflow-hidden backdrop-blur-md bg-slate-900/65 border border-white/15 p-5 shadow-2xl space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center shrink-0">
-                <Smartphone className="h-3.5 w-3.5 text-emerald-300" />
-              </div>
-              <span className="text-sm font-semibold text-white">
-                MiruSync for Android
-              </span>
-            </div>
-            <span className="rounded-full bg-emerald-500/15 border border-emerald-400/25 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-              v{apkVersion}
-            </span>
+        <a
+          href={APK_DOWNLOAD_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/60 hover:bg-slate-900/80 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors tactile-press"
+        >
+          <Download className="h-3.5 w-3.5 text-emerald-400" />
+          <span>Android v{apkVersion}</span>
+        </a>
+      </motion.header>
+
+      {/* Main Left-Aligned Editorial Block */}
+      <div className="relative z-10 w-full max-w-md my-auto py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={SPRING_SOFT}
+          className="space-y-6"
+        >
+          <div className="space-y-3">
+            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.06] text-white">
+              Your anime &amp; manga log, synced live.
+            </h1>
+            <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-sm">
+              Sign in with MyAnimeList or AniList. Track episodes, airing schedules, and chapters across desktop and Android.
+            </p>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Take your list on the go with one-tap episode updates, offline tracking, and airing alerts.
-          </p>
+
+          <AnimatePresence>
+            {authError && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={SPRING_SNAPPY}
+                className="rounded-lg border border-rose-500/40 bg-rose-950/75 backdrop-blur-sm px-3.5 py-2.5 text-xs text-rose-200"
+              >
+                {AUTH_ERROR_MESSAGES[authError] ?? `Sign-in failed (${authError}).`}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="flex flex-col gap-2.5 pt-1">
+            <motion.button
+              type="button"
+              disabled={connectingProvider !== null}
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.975 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => handleOAuthConnect('mal')}
+              className="group w-full flex items-center justify-between rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-4 py-3 text-sm transition-colors cursor-pointer disabled:opacity-70"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <MalIcon className="h-5 w-5" />
+                Continue with MyAnimeList
+              </span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              disabled={connectingProvider !== null}
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.975 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => handleOAuthConnect('anilist')}
+              className="group w-full flex items-center justify-between rounded-xl border border-white/18 bg-slate-950/55 hover:bg-slate-900/75 backdrop-blur-sm text-white font-semibold px-4 py-3 text-sm transition-colors cursor-pointer disabled:opacity-70"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <AniListIcon className="h-5 w-5" />
+                Continue with AniList
+              </span>
+              <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5" />
+            </motion.button>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Quiet Footer Showing Active Backdrop Title */}
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={SCENES[activeIndex].id}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={EASE_FADE}
+            className="font-mono text-[11px] text-slate-300/85"
+          >
+            {SCENES[activeIndex].title}
+          </motion.span>
+        </AnimatePresence>
+
+        <div className="flex items-center gap-4">
+          <a href="/privacy" className="hover:text-slate-200 transition-colors">
+            Privacy
+          </a>
+          <span className="text-slate-600">·</span>
           <a
             href={APK_DOWNLOAD_URL}
             target="_blank"
             rel="noreferrer"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-medium px-4 py-2.5 text-xs transition-all"
+            className="hover:text-slate-200 transition-colors"
           >
-            <Download className="h-3.5 w-3.5" />
-            Download Android APK
+            Download APK
           </a>
         </div>
-      </div>
+      </footer>
 
-      {/* Smooth Logging-In Transition Overlay */}
-      {connectingProvider && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center backdrop-blur-2xl bg-slate-950/85">
-          <div className="relative flex items-center justify-center">
-            <div className="h-24 w-24 rounded-full border-2 border-sky-400/30 border-t-sky-400 animate-spin" />
-            <MiruSyncLogo className="h-12 w-12 absolute" />
-          </div>
-          <p className="mt-5 text-base font-semibold text-white">
-            Connecting to {connectingProvider === 'mal' ? 'MyAnimeList' : 'AniList'}…
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Preparing your MiruSync workspace
-          </p>
-        </div>
-      )}
+      {/* Spring Connecting Overlay */}
+      <AnimatePresence>
+        {connectingProvider && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={EASE_FADE}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center backdrop-blur-xl bg-slate-950/88"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={SPRING_SHEET}
+              className="flex flex-col items-center"
+            >
+              <div className="relative flex items-center justify-center">
+                <div className="h-20 w-20 rounded-full border-2 border-slate-700 border-t-sky-400 animate-spin" />
+                <MiruSyncLogo className="h-10 w-10 absolute" />
+              </div>
+              <p className="mt-5 font-display text-base font-semibold text-white">
+                Connecting to {connectingProvider === 'mal' ? 'MyAnimeList' : 'AniList'}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Redirecting to authorization
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

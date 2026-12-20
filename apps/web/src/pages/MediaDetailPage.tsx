@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   ArrowLeft,
   Award,
@@ -11,8 +12,6 @@ import {
   Clock,
   ExternalLink,
   Film,
-  Plus,
-  Sparkles,
   Star,
   TrendingUp,
   Users,
@@ -35,6 +34,13 @@ import {
 import { DesktopLayout } from '../layouts/DesktopLayout';
 import { EditEntryModal } from '../components/EditEntryModal';
 import { ExternalSiteIcon } from '../components/BrandIcons';
+import {
+  IncrementButton,
+  RollingNumber,
+  SpringModal,
+} from '../components/motion/TactilePrimitives';
+import { SPRING_SNAPPY } from '../lib/springs';
+import { pushToast } from '../lib/toast';
 
 export function MediaDetailPage() {
   const { type: rawType, id: rawId } = useParams<{ type: string; id: string }>();
@@ -77,6 +83,10 @@ export function MediaDetailPage() {
       status: 'CURRENT',
       progress: 0,
     });
+    pushToast('Added to list', {
+      detail: formatMediaTitle(media, titleLang),
+      tone: 'success',
+    });
   }
 
   function resolveTargetId(item: { id: string; malId?: number }) {
@@ -92,14 +102,17 @@ export function MediaDetailPage() {
 
   return (
     <DesktopLayout>
-      <button
+      <motion.button
         type="button"
+        whileTap={{ scale: 0.94 }}
+        whileHover={{ x: -2 }}
+        transition={SPRING_SNAPPY}
         onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 mb-4 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 hover:text-slate-100 mb-4 cursor-pointer"
       >
         <ArrowLeft className="h-4 w-4" />
         Back
-      </button>
+      </motion.button>
 
       {isLoading ? (
         <div className="h-96 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse" />
@@ -119,17 +132,23 @@ export function MediaDetailPage() {
         const latestChapter = mangaDexData?.chapters?.[0]?.chapter ?? null;
 
         const followAlertBtn = (
-          <button
+          <motion.button
             type="button"
             disabled={toggleFollow.isPending}
-            onClick={() =>
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_SNAPPY}
+            onClick={() => {
               toggleFollow.mutate({
                 media,
                 currentlyFollowing: following,
                 latestChapter,
-              })
-            }
-            className={`w-full inline-flex items-center justify-center gap-2 rounded-xl border py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              });
+              pushToast(
+                following ? 'Release alerts muted' : 'Release alerts enabled',
+                { detail: displayTitle, tone: following ? 'default' : 'success' }
+              );
+            }}
+            className={`w-full inline-flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-semibold transition-colors cursor-pointer ${
               following
                 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/20'
                 : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-sky-500/50 hover:text-sky-300'
@@ -138,22 +157,22 @@ export function MediaDetailPage() {
             {following ? (
               <>
                 <Bell className="h-3.5 w-3.5" />
-                Release Alerts On
+                Release alerts on
               </>
             ) : (
               <>
                 <BellOff className="h-3.5 w-3.5" />
-                {type === 'MANGA' ? 'Follow Chapter Alerts' : 'Follow Episode Alerts'}
+                {type === 'MANGA' ? 'Follow chapter alerts' : 'Follow episode alerts'}
               </>
             )}
-          </button>
+          </motion.button>
         );
 
         const mangaDexBlock =
           type === 'MANGA' && mangaDexData && mangaDexData.chapters.length > 0 ? (
             <div className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5 text-sky-400" />
                   Latest Chapters (MangaDex)
                 </h3>
@@ -291,7 +310,7 @@ export function MediaDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowTagsMobile((v) => !v)}
-                  className="md:pointer-events-none flex flex-1 items-center justify-between text-xs font-mono uppercase text-slate-400 cursor-pointer md:cursor-default"
+                  className="md:pointer-events-none flex flex-1 items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer md:cursor-default"
                 >
                   <span>Tags ({visibleTags.length})</span>
                   <span className="md:hidden">
@@ -342,7 +361,7 @@ export function MediaDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowLinksMobile((v) => !v)}
-                className="md:pointer-events-none flex w-full items-center justify-between text-xs font-mono uppercase text-slate-400 cursor-pointer md:cursor-default"
+                className="md:pointer-events-none flex w-full items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer md:cursor-default"
               >
                 <span>
                   {type === 'ANIME' ? 'Where to Watch & Links' : 'External Links'} (
@@ -381,7 +400,7 @@ export function MediaDetailPage() {
         const trailerBlock =
           media.trailer?.site === 'youtube' && media.trailer.id ? (
             <div>
-              <h2 className="text-xs font-mono uppercase text-slate-400 mb-2 flex items-center gap-1.5">
+              <h2 className="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
                 <Film className="h-3.5 w-3.5 text-sky-400" />
                 Trailer
               </h2>
@@ -451,47 +470,51 @@ export function MediaDetailPage() {
 
             {/* Mobile Compact Tracking Bar */}
             {existingEntry ? (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 flex items-center justify-between gap-3">
+              <div className="tactile-card rounded-xl p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400">
-                    {existingEntry.status}
+                  <div className="text-[11px] font-medium text-sky-400 capitalize">
+                    {existingEntry.status.toLowerCase()}
                   </div>
-                  <div className="text-sm font-mono font-semibold text-slate-100">
-                    {existingEntry.progress} /{' '}
-                    {(type === 'ANIME' ? media.episodes : media.chapters) ?? '?'}
+                  <div className="text-sm font-mono font-semibold text-slate-100 inline-flex items-center gap-1">
+                    <RollingNumber value={existingEntry.progress} />
+                    <span className="text-slate-400">/</span>
+                    <span>{(type === 'ANIME' ? media.episodes : media.chapters) ?? '?'}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
+                  <IncrementButton
+                    label="1"
+                    onClick={() => {
                       updateEntry.mutate({
                         mediaId: existingEntry.media.id,
                         type,
                         progress: existingEntry.progress + 1,
-                      })
-                    }
-                    className="inline-flex items-center justify-center gap-1 rounded-lg bg-sky-500 hover:bg-sky-400 px-3.5 py-2 text-xs font-semibold text-slate-950 cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />1
-                  </button>
+                      });
+                      pushToast(`Logged ${type === 'ANIME' ? 'Ep' : 'Ch'} ${existingEntry.progress + 1}`, {
+                        detail: displayTitle,
+                        tone: 'success',
+                      });
+                    }}
+                  />
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="rounded-lg border border-slate-700 hover:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 cursor-pointer"
+                    className="rounded-lg border border-slate-700 hover:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer tactile-press"
                   >
                     Edit
                   </button>
                 </div>
               </div>
             ) : (
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
                 onClick={handleQuickAdd}
-                className="w-full rounded-xl bg-sky-500 hover:bg-sky-400 py-2.5 text-sm font-semibold text-slate-950 transition-colors cursor-pointer"
+                className="w-full rounded-lg bg-sky-500 hover:bg-sky-400 py-2.5 text-sm font-semibold text-slate-950 transition-colors cursor-pointer"
               >
-                + Add to List
-              </button>
+                + Add to list
+              </motion.button>
             )}
 
             {followAlertBtn}
@@ -506,7 +529,7 @@ export function MediaDetailPage() {
               <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                 {media.format && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Format
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -516,7 +539,7 @@ export function MediaDetailPage() {
                 )}
                 {media.status && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Status
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -526,7 +549,7 @@ export function MediaDetailPage() {
                 )}
                 {type === 'ANIME' ? (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Episodes
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -536,7 +559,7 @@ export function MediaDetailPage() {
                 ) : (
                   <>
                     <div>
-                      <div className="text-slate-400 font-mono uppercase text-[10px]">
+                      <div className="text-slate-400 font-medium text-[11px]">
                         Chapters
                       </div>
                       <div className="text-slate-200 font-medium mt-0.5">
@@ -544,7 +567,7 @@ export function MediaDetailPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-slate-400 font-mono uppercase text-[10px]">
+                      <div className="text-slate-400 font-medium text-[11px]">
                         Volumes
                       </div>
                       <div className="text-slate-200 font-medium mt-0.5">
@@ -555,7 +578,7 @@ export function MediaDetailPage() {
                 )}
                 {media.season && media.seasonYear && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Season
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -567,7 +590,7 @@ export function MediaDetailPage() {
 
               {media.studios && media.studios.length > 0 && (
                 <div className="pt-2 border-t border-slate-800/70">
-                  <div className="text-slate-400 font-mono uppercase text-[10px]">
+                  <div className="text-slate-400 font-medium text-[11px]">
                     Studios
                   </div>
                   <div className="text-slate-200 font-medium mt-0.5">
@@ -578,7 +601,7 @@ export function MediaDetailPage() {
 
               {media.producers && media.producers.length > 0 && (
                 <div className="pt-2 border-t border-slate-800/70">
-                  <div className="text-slate-400 font-mono uppercase text-[10px]">
+                  <div className="text-slate-400 font-medium text-[11px]">
                     {type === 'ANIME' ? 'Producers' : 'Authors & Staff'}
                   </div>
                   <div className="text-slate-300 mt-0.5 leading-relaxed">
@@ -591,7 +614,7 @@ export function MediaDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowAltTitles((v) => !v)}
-                  className="flex w-full items-center justify-between text-[10px] font-mono uppercase text-slate-400 cursor-pointer"
+                  className="flex w-full items-center justify-between text-[11px] font-medium text-slate-400 cursor-pointer"
                 >
                   <span>Alternative Titles</span>
                   {showAltTitles ? (
@@ -641,45 +664,54 @@ export function MediaDetailPage() {
               />
 
               {existingEntry ? (
-                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+                <div className="tactile-card rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-                    <span>{existingEntry.status}</span>
-                    <span>
-                      {existingEntry.progress} /{' '}
-                      {(type === 'ANIME' ? media.episodes : media.chapters) ?? '?'}
+                    <span className="capitalize font-sans text-sky-400 font-medium">
+                      {existingEntry.status.toLowerCase()}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <RollingNumber value={existingEntry.progress} className="text-slate-100 font-semibold" />
+                      <span>/</span>
+                      <span>{(type === 'ANIME' ? media.episodes : media.chapters) ?? '?'}</span>
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
+                    <IncrementButton
+                      label="1"
+                      className="flex-1"
+                      onClick={() => {
                         updateEntry.mutate({
                           mediaId: existingEntry.media.id,
                           type,
                           progress: existingEntry.progress + 1,
-                        })
-                      }
-                      className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-sky-500 hover:bg-sky-400 py-2 text-xs font-semibold text-slate-950 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />1
-                    </button>
-                    <button
+                        });
+                        pushToast(`Logged ${type === 'ANIME' ? 'Ep' : 'Ch'} ${existingEntry.progress + 1}`, {
+                          detail: displayTitle,
+                          tone: 'success',
+                        });
+                      }}
+                    />
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.94 }}
+                      transition={SPRING_SNAPPY}
                       onClick={() => setEditing(true)}
-                      className="flex-1 rounded-lg border border-slate-700 hover:bg-slate-800 py-2 text-xs font-medium text-slate-200 cursor-pointer"
+                      className="flex-1 rounded-lg border border-slate-700 hover:bg-slate-800 py-1.5 text-xs font-medium text-slate-200 cursor-pointer transition-colors"
                     >
-                      Edit Entry
-                    </button>
+                      Edit entry
+                    </motion.button>
                   </div>
                 </div>
               ) : (
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
                   onClick={handleQuickAdd}
-                  className="w-full rounded-xl bg-sky-500 hover:bg-sky-400 py-2.5 text-sm font-semibold text-slate-950 transition-colors cursor-pointer"
+                  className="w-full rounded-lg bg-sky-500 hover:bg-sky-400 py-2.5 text-sm font-semibold text-slate-950 transition-colors cursor-pointer"
                 >
-                  + Add to List
-                </button>
+                  + Add to list
+                </motion.button>
               )}
 
               {followAlertBtn}
@@ -688,7 +720,7 @@ export function MediaDetailPage() {
               <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-4 space-y-3 text-xs">
                 {media.format && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Format
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -698,7 +730,7 @@ export function MediaDetailPage() {
                 )}
                 {media.status && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Status
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -708,7 +740,7 @@ export function MediaDetailPage() {
                 )}
                 {type === 'ANIME' ? (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Episodes
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -718,7 +750,7 @@ export function MediaDetailPage() {
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <div className="text-slate-400 font-mono uppercase text-[10px]">
+                      <div className="text-slate-400 font-medium text-[11px]">
                         Chapters
                       </div>
                       <div className="text-slate-200 font-medium mt-0.5">
@@ -726,7 +758,7 @@ export function MediaDetailPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-slate-400 font-mono uppercase text-[10px]">
+                      <div className="text-slate-400 font-medium text-[11px]">
                         Volumes
                       </div>
                       <div className="text-slate-200 font-medium mt-0.5">
@@ -737,7 +769,7 @@ export function MediaDetailPage() {
                 )}
                 {media.season && media.seasonYear && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Season
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -747,7 +779,7 @@ export function MediaDetailPage() {
                 )}
                 {media.studios && media.studios.length > 0 && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       Studios
                     </div>
                     <div className="text-slate-200 font-medium mt-0.5">
@@ -757,7 +789,7 @@ export function MediaDetailPage() {
                 )}
                 {media.producers && media.producers.length > 0 && (
                   <div>
-                    <div className="text-slate-400 font-mono uppercase text-[10px]">
+                    <div className="text-slate-400 font-medium text-[11px]">
                       {type === 'ANIME' ? 'Producers' : 'Authors & Staff'}
                     </div>
                     <div className="text-slate-300 mt-0.5 leading-relaxed">
@@ -766,7 +798,7 @@ export function MediaDetailPage() {
                   </div>
                 )}
                 <div>
-                  <div className="text-slate-400 font-mono uppercase text-[10px]">
+                  <div className="text-slate-400 font-medium text-[11px]">
                     Titles
                   </div>
                   <div className="mt-1 space-y-1 text-[11px]">
@@ -834,14 +866,11 @@ export function MediaDetailPage() {
           {media.relations && media.relations.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-sky-400" />
-                  Relations
-                </h2>
+                <h2 className="text-base font-semibold">Relations</h2>
                 <button
                   type="button"
                   onClick={() => setDetailModal('relations')}
-                  className="rounded-lg border border-slate-800 bg-slate-900/80 hover:border-sky-500/50 px-2.5 py-1 text-xs font-medium text-sky-400 transition-colors cursor-pointer"
+                  className="rounded-lg border border-slate-800 bg-slate-900/80 hover:border-sky-500/50 px-2.5 py-1 text-xs font-medium text-sky-400 transition-colors cursor-pointer tactile-press"
                 >
                   View all ({media.relations.length})
                 </button>
@@ -864,8 +893,8 @@ export function MediaDetailPage() {
                       className="h-16 w-12 rounded-lg object-cover shrink-0 bg-slate-800"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[10px] font-mono uppercase text-sky-400">
-                        {rel.relationType.replace(/_/g, ' ')}
+                      <div className="text-[11px] font-medium text-sky-400 capitalize">
+                        {rel.relationType.replace(/_/g, ' ').toLowerCase()}
                       </div>
                       <div className="text-xs font-semibold text-slate-100 line-clamp-2 mt-0.5">
                         {formatMediaTitle(rel, titleLang)}
@@ -995,26 +1024,23 @@ export function MediaDetailPage() {
         />
       )}
 
-      {detailModal && media && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setDetailModal(null)}
-        >
-          <div
-            className="w-full sm:max-w-2xl max-h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <SpringModal
+        open={Boolean(detailModal && media)}
+        onClose={() => setDetailModal(null)}
+        align="bottom-mobile"
+        className="sm:max-w-2xl"
+        ariaLabel={detailModal === 'relations' ? 'All relations' : 'All characters'}
+      >
+        {media && detailModal && (
+          <div className="max-h-[85vh] rounded-t-2xl sm:rounded-xl border border-slate-700/80 bg-slate-900 shadow-2xl flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
               <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
                 {detailModal === 'relations' ? (
-                  <>
-                    <Sparkles className="h-4 w-4 text-sky-400" />
-                    All Relations ({media.relations?.length ?? 0})
-                  </>
+                  <>All relations ({media.relations?.length ?? 0})</>
                 ) : (
                   <>
                     <Users className="h-4 w-4 text-indigo-400" />
-                    All Characters {type === 'ANIME' ? '& Voice Actors' : ''} (
+                    All characters {type === 'ANIME' ? '& voice actors' : ''} (
                     {media.characters?.length ?? 0})
                   </>
                 )}
@@ -1022,7 +1048,7 @@ export function MediaDetailPage() {
               <button
                 type="button"
                 onClick={() => setDetailModal(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-100 hover:bg-slate-800 cursor-pointer"
+                className="rounded-lg p-1 text-slate-400 hover:text-slate-100 hover:bg-slate-800 cursor-pointer tactile-press"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
@@ -1038,7 +1064,7 @@ export function MediaDetailPage() {
                         resolveTargetId(rel)
                       )}`}
                       onClick={() => setDetailModal(null)}
-                      className="flex items-center gap-3 rounded-xl border border-slate-800/80 bg-slate-950/60 hover:border-sky-500/50 p-2.5 transition-colors"
+                      className="tactile-card flex items-center gap-3 rounded-xl p-2.5 tactile-press"
                     >
                       <img
                         src={
@@ -1049,8 +1075,8 @@ export function MediaDetailPage() {
                         className="h-16 w-12 rounded-lg object-cover shrink-0 bg-slate-800"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-mono uppercase text-sky-400">
-                          {rel.relationType.replace(/_/g, ' ')}
+                        <div className="text-[11px] font-medium text-sky-400 capitalize">
+                          {rel.relationType.replace(/_/g, ' ').toLowerCase()}
                         </div>
                         <div className="text-sm font-semibold text-slate-100 line-clamp-2 mt-0.5">
                           {formatMediaTitle(rel, titleLang)}
@@ -1108,8 +1134,8 @@ export function MediaDetailPage() {
                   ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </SpringModal>
     </DesktopLayout>
   );
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Bell, Download, Info, Shield, Trash2, Upload } from 'lucide-react';
 import {
   db,
@@ -20,6 +21,9 @@ import {
   type UserSettings,
 } from '@mirusync/core';
 import { DesktopLayout } from '../layouts/DesktopLayout';
+import { SpringProgressBar, TactileSwitch } from '../components/motion/TactilePrimitives';
+import { SPRING_SNAPPY, SPRING_TACTILE } from '../lib/springs';
+import { pushToast } from '../lib/toast';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -202,6 +206,7 @@ export function SettingsPage() {
     a.download = `mirusync-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    pushToast('Backup exported', { tone: 'success' });
   }
 
   async function handleSelectImportFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -246,6 +251,7 @@ export function SettingsPage() {
   async function handleClearCache() {
     await db.listCache.clear();
     setPushMessage('Offline cache cleared.');
+    pushToast('Offline cache cleared', { tone: 'success' });
   }
 
   async function handleEnableWebPush() {
@@ -376,112 +382,114 @@ export function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-2">Accent Color</label>
+            <label className="block text-xs text-slate-400 mb-2">Accent color</label>
             <div className="flex flex-wrap gap-2">
               {ACCENT_OPTIONS.map((opt) => {
                 const active = settings.accent_color === opt.key;
                 return (
-                  <button
+                  <motion.button
                     key={opt.key}
                     type="button"
+                    whileTap={{ scale: 0.94 }}
+                    transition={SPRING_SNAPPY}
                     onClick={() => void updateSettings({ accent_color: opt.key })}
-                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                    className={`relative inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                       active
-                        ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                        ? 'border-sky-500/50 text-sky-300'
                         : 'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    <span className={`h-3 w-3 rounded-full ${opt.swatch}`} />
-                    {opt.label}
-                  </button>
+                    {active && (
+                      <motion.span
+                        layoutId="settings-accent-pill"
+                        transition={SPRING_TACTILE}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg bg-sky-500/15 border border-sky-500/40"
+                      />
+                    )}
+                    <span className={`relative z-10 h-3 w-3 rounded-full ${opt.swatch}`} />
+                    <span className="relative z-10">{opt.label}</span>
+                  </motion.button>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800/70">
+          <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/70">
             <div>
               <div className="text-sm font-medium text-slate-200">
-                Shorten Long Titles
+                Shorten long titles
               </div>
               <div className="text-xs text-slate-400">
-                Prefer shorter titles and trim long subtitles on cards
+                Prefer shorter titles and trim subtitles on cards
               </div>
             </div>
-            <input
-              type="checkbox"
+            <TactileSwitch
               checked={shortTitles}
-              onChange={(e) => setShortTitles(e.target.checked)}
-              className="h-4 w-4 accent-sky-500 cursor-pointer"
+              onChange={setShortTitles}
+              label="Shorten long titles"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800/70">
+          <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/70">
             <div>
               <div className="text-sm font-medium text-slate-200">
-                Spoiler Blur
+                Spoiler blur
               </div>
               <div className="text-xs text-slate-400">
                 Blur synopses for unfinished titles
               </div>
             </div>
-            <input
-              type="checkbox"
+            <TactileSwitch
               checked={settings.spoiler_blur}
-              onChange={(e) =>
-                void updateSettings({ spoiler_blur: e.target.checked })
-              }
-              className="h-4 w-4 accent-sky-500 cursor-pointer"
+              onChange={(checked) => void updateSettings({ spoiler_blur: checked })}
+              label="Spoiler blur"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800/70">
+          <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/70">
             <div>
               <div className="text-sm font-medium text-slate-200">
-                Show Adult (18+) Content
+                Show adult (18+) content
               </div>
               <div className="text-xs text-slate-400">
-                Hidden by default for Google Play compliance
+                Hidden by default
               </div>
             </div>
-            <input
-              type="checkbox"
+            <TactileSwitch
               checked={settings.show_adult}
-              onChange={(e) =>
-                void updateSettings({ show_adult: e.target.checked })
-              }
-              className="h-4 w-4 accent-sky-500 cursor-pointer"
+              onChange={(checked) => void updateSettings({ show_adult: checked })}
+              label="Show adult (18+) content"
             />
           </div>
         </section>
 
         {/* Notifications */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 space-y-4">
+        <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-200">Notifications</h2>
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-sm font-medium text-slate-200">
-                Episode &amp; Chapter Alerts
+                Episode &amp; chapter alerts
               </div>
               <div className="text-xs text-slate-400">
-                Receive alerts when followed titles air or release chapters
+                Get alerts when followed titles air or release chapters
               </div>
             </div>
-            <input
-              type="checkbox"
+            <TactileSwitch
               checked={settings.notifications_enabled}
-              onChange={(e) =>
-                void updateSettings({ notifications_enabled: e.target.checked })
+              onChange={(checked) =>
+                void updateSettings({ notifications_enabled: checked })
               }
-              className="h-4 w-4 accent-sky-500 cursor-pointer"
+              label="Episode and chapter alerts"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/70">
             <div>
               <label className="block text-xs text-slate-400 mb-1">
-                Schedule Check Frequency
+                Schedule check frequency
               </label>
               <select
                 value={checkFrequency}
@@ -497,18 +505,17 @@ export function SettingsPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-slate-400">Quiet Hours</label>
-                <input
-                  type="checkbox"
+                <label className="text-xs text-slate-400">Quiet hours</label>
+                <TactileSwitch
                   checked={Boolean(settings.quiet_hours)}
-                  onChange={(e) =>
+                  onChange={(checked) =>
                     void updateSettings({
-                      quiet_hours: e.target.checked
+                      quiet_hours: checked
                         ? { start: '23:00', end: '07:00' }
                         : null,
                     })
                   }
-                  className="h-3.5 w-3.5 accent-sky-500 cursor-pointer"
+                  label="Toggle quiet hours"
                 />
               </div>
               {settings.quiet_hours ? (
@@ -628,14 +635,14 @@ export function SettingsPage() {
                   <div className="text-[11px] font-mono text-sky-400">
                     Syncing {importProgress.done} / {importProgress.total}…
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-sky-500 transition-all"
-                      style={{
-                        width: `${importProgress.total > 0 ? Math.round((importProgress.done / importProgress.total) * 100) : 0}%`,
-                      }}
-                    />
-                  </div>
+                  <SpringProgressBar
+                    percent={
+                      importProgress.total > 0
+                        ? Math.round((importProgress.done / importProgress.total) * 100)
+                        : 0
+                    }
+                    className="h-1.5"
+                  />
                 </div>
               )}
 

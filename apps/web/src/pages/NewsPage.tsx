@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { ExternalLink, Newspaper } from 'lucide-react';
 import {
   formatMediaTitle,
@@ -7,6 +8,12 @@ import {
   useMediaList,
 } from '@mirusync/core';
 import { DesktopLayout } from '../layouts/DesktopLayout';
+import {
+  SpringSegmentedControl,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/motion/TactilePrimitives';
+import { SPRING_TACTILE } from '../lib/springs';
 
 export function NewsPage() {
   const session = useAuthStore((s) => s.session);
@@ -37,42 +44,28 @@ export function NewsPage() {
     });
   }, [data, tab, trackedTitles]);
 
-  const platformLabel = session?.provider === 'mal' ? 'MAL Picks' : 'AniList Picks';
+  const platformLabel = session?.provider === 'mal' ? 'MAL picks' : 'AniList picks';
 
   return (
     <DesktopLayout>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <Newspaper className="h-5 w-5 text-sky-400" />
-              Anime &amp; Manga News
-            </h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">News</h1>
             <p className="text-sm text-slate-400">
-              Visual headlines &amp; summaries from Anime News Network and MyAnimeList.
+              Headlines from Anime News Network and MyAnimeList.
             </p>
           </div>
 
-          <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setTab('all')}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-                tab === 'all' ? 'bg-sky-500 text-slate-950 font-semibold' : 'text-slate-400'
-              }`}
-            >
-              All News
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('foryou')}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-                tab === 'foryou' ? 'bg-sky-500 text-slate-950 font-semibold' : 'text-slate-400'
-              }`}
-            >
-              For You ({platformLabel})
-            </button>
-          </div>
+          <SpringSegmentedControl<'all' | 'foryou'>
+            layoutId="news-tab"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { key: 'all', label: 'All news' },
+              { key: 'foryou', label: `For you (${platformLabel})` },
+            ]}
+          />
         </div>
 
         {isLoading ? (
@@ -80,82 +73,90 @@ export function NewsPage() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-72 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse"
+                className="h-72 rounded-xl bg-slate-900/60 border border-slate-800 animate-pulse"
               />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
             <p className="text-sm text-rose-300">Failed to load news feed.</p>
             <button
               type="button"
               onClick={() => void refetch()}
-              className="mt-3 rounded-lg bg-rose-500/20 px-4 py-1.5 text-xs text-rose-200 cursor-pointer"
+              className="mt-3 rounded-lg bg-rose-500/20 px-4 py-1.5 text-xs text-rose-200 cursor-pointer tactile-press"
             >
               Retry
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
             {tab === 'foryou'
               ? 'No recent news stories match titles in your list.'
               : 'No news stories available.'}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <StaggerGrid
+            key={tab}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+            stagger={0.025}
+          >
             {items.map((item) => (
-              <a
-                key={item.id}
-                href={item.link}
-                target="_blank"
-                rel="noreferrer"
-                className="group rounded-2xl border border-slate-800/80 bg-slate-900/50 hover:border-sky-500/50 overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="relative aspect-video bg-slate-950 overflow-hidden border-b border-slate-800/70">
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-sky-950 via-slate-900 to-indigo-950 flex items-center justify-center">
-                        <Newspaper className="h-8 w-8 text-sky-400/50" />
-                      </div>
-                    )}
-                    <span className="absolute top-2.5 left-2.5 rounded-md bg-slate-950/85 backdrop-blur px-2 py-0.5 text-[10px] font-mono text-sky-400 border border-slate-700/70">
-                      {item.source}
-                    </span>
-                  </div>
-
-                  <div className="p-4">
-                    <div className="text-[11px] font-mono text-slate-400 mb-1.5">
-                      {new Date(item.publishedAt).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+              <StaggerItem key={item.id}>
+                <motion.a
+                  href={item.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.988 }}
+                  transition={SPRING_TACTILE}
+                  className="tactile-card group rounded-xl overflow-hidden flex flex-col justify-between h-full"
+                >
+                  <div>
+                    <div className="relative aspect-video bg-slate-950 overflow-hidden border-b border-slate-800/70">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                        />
+                      ) : (
+                        <div className="h-full w-full bg-slate-900 flex items-center justify-center">
+                          <Newspaper className="h-8 w-8 text-slate-600" />
+                        </div>
+                      )}
+                      <span className="absolute top-2.5 left-2.5 rounded-md bg-slate-950/85 backdrop-blur-xs px-2 py-0.5 text-[10px] font-mono text-sky-400 border border-white/10">
+                        {item.source}
+                      </span>
                     </div>
-                    <h2 className="font-semibold text-sm text-slate-100 group-hover:text-sky-400 line-clamp-2 leading-snug transition-colors">
-                      {item.title}
-                    </h2>
-                    {item.snippet && (
-                      <p className="mt-2 text-xs text-slate-400 line-clamp-3 leading-relaxed">
-                        {item.snippet}
-                      </p>
-                    )}
-                  </div>
-                </div>
 
-                <div className="px-4 pb-4 pt-1 inline-flex items-center gap-1 text-xs text-sky-400 font-medium">
-                  Read full article
-                  <ExternalLink className="h-3 w-3" />
-                </div>
-              </a>
+                    <div className="p-4">
+                      <div className="text-[11px] font-mono text-slate-400 mb-1.5">
+                        {new Date(item.publishedAt).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </div>
+                      <h2 className="font-semibold text-sm text-slate-100 group-hover:text-sky-400 line-clamp-2 leading-snug transition-colors">
+                        {item.title}
+                      </h2>
+                      {item.snippet && (
+                        <p className="mt-2 text-xs text-slate-400 line-clamp-3 leading-relaxed">
+                          {item.snippet}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-4 pb-4 pt-1 inline-flex items-center gap-1 text-xs text-sky-400 font-medium">
+                    Read article
+                    <ExternalLink className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </motion.a>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         )}
       </div>
     </DesktopLayout>

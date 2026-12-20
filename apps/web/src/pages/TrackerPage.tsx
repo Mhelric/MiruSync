@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, List, Rows3, Search, SlidersHorizontal } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { LayoutGrid, List, Rows3, Search, Shuffle, SlidersHorizontal } from 'lucide-react';
 import {
   formatMediaTitle,
   useAuthStore,
@@ -14,13 +15,22 @@ import {
 import { DesktopLayout } from '../layouts/DesktopLayout';
 import { MediaCard } from '../components/MediaCard';
 import { EditEntryModal } from '../components/EditEntryModal';
+import { RandomPickerModal } from '../components/RandomPickerModal';
+import {
+  RollingNumber,
+  SpringSegmentedControl,
+  SpringTabs,
+  StaggerGrid,
+  StaggerItem,
+} from '../components/motion/TactilePrimitives';
+import { SPRING_SHEET, SPRING_SNAPPY, SPRING_SOFT } from '../lib/springs';
 
 const STATUS_TABS: { key: ListStatus | 'ALL'; animeLabel: string; mangaLabel: string }[] = [
   { key: 'ALL', animeLabel: 'All', mangaLabel: 'All' },
   { key: 'CURRENT', animeLabel: 'Watching', mangaLabel: 'Reading' },
-  { key: 'PLANNING', animeLabel: 'Plan to Watch', mangaLabel: 'Plan to Read' },
+  { key: 'PLANNING', animeLabel: 'Plan to watch', mangaLabel: 'Plan to read' },
   { key: 'COMPLETED', animeLabel: 'Completed', mangaLabel: 'Completed' },
-  { key: 'PAUSED', animeLabel: 'On Hold', mangaLabel: 'On Hold' },
+  { key: 'PAUSED', animeLabel: 'On hold', mangaLabel: 'On hold' },
   { key: 'DROPPED', animeLabel: 'Dropped', mangaLabel: 'Dropped' },
 ];
 
@@ -44,6 +54,7 @@ export function TrackerPage({ type }: { type: MediaType }) {
   const [layout, setLayout] = useState<'grid' | 'list' | 'compact'>(defaultLayout);
   const [editing, setEditing] = useState<ListEntry | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const activeFilterCount =
     (formatFilter ? 1 : 0) +
@@ -139,28 +150,51 @@ export function TrackerPage({ type }: { type: MediaType }) {
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              {type === 'ANIME' ? 'Anime Tracker' : 'Manga Tracker'}
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              {type === 'ANIME' ? 'Anime' : 'Manga'}
             </h1>
             <p className="text-sm text-slate-400">
-              {entries ? `${entries.length} titles in your list` : 'Loading your list…'}
+              {entries ? (
+                <>
+                  <RollingNumber value={filtered.length} className="font-mono text-slate-200" />
+                  {' '}shown ·{' '}
+                  <span className="font-mono">{entries.length}</span> total
+                </>
+              ) : (
+                'Loading list'
+              )}
             </p>
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-1 sm:flex-initial">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Filter list…"
-                className="w-full sm:w-48 rounded-lg border border-slate-800 bg-slate-900/70 pl-8 pr-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
+                placeholder="Filter titles"
+                className="tactile-well w-full sm:w-48 rounded-lg pl-8 pr-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
               />
             </div>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => setPickerOpen(true)}
+              disabled={!entries || entries.length === 0}
+              title="Pick random title"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 hover:border-slate-700 disabled:opacity-40 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-slate-100 transition-colors cursor-pointer shrink-0"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Random</span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_SNAPPY}
               onClick={() => setFiltersOpen((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                 filtersOpen || activeFilterCount > 0
@@ -171,143 +205,117 @@ export function TrackerPage({ type }: { type: MediaType }) {
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="rounded-full bg-sky-500 px-1.5 py-0.2 text-[10px] font-bold text-slate-950">
+                <span className="rounded bg-sky-500 px-1.5 py-0.2 text-[10px] font-mono font-bold text-slate-950">
                   {activeFilterCount}
                 </span>
               )}
-            </button>
+            </motion.button>
 
-            <div className="flex rounded-lg border border-slate-800 bg-slate-900/70 p-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setLayout('grid')}
-                className={`rounded-md p-1.5 cursor-pointer ${
-                  layout === 'grid' ? 'bg-slate-800 text-sky-400' : 'text-slate-400'
-                }`}
-                title="Grid view"
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayout('list')}
-                className={`rounded-md p-1.5 cursor-pointer ${
-                  layout === 'list' ? 'bg-slate-800 text-sky-400' : 'text-slate-400'
-                }`}
-                title="List view"
-              >
-                <List className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayout('compact')}
-                className={`rounded-md p-1.5 cursor-pointer ${
-                  layout === 'compact' ? 'bg-slate-800 text-sky-400' : 'text-slate-400'
-                }`}
-                title="Compact view"
-              >
-                <Rows3 className="h-4 w-4" />
-              </button>
-            </div>
+            <SpringSegmentedControl<'grid' | 'list' | 'compact'>
+              layoutId={`tracker-layout-${type}`}
+              value={layout}
+              onChange={setLayout}
+              buttonClassName="p-1.5"
+              options={[
+                { key: 'grid', label: <LayoutGrid className="h-4 w-4" />, activeClass: 'bg-sky-500' },
+                { key: 'list', label: <List className="h-4 w-4" />, activeClass: 'bg-sky-500' },
+                { key: 'compact', label: <Rows3 className="h-4 w-4" />, activeClass: 'bg-sky-500' },
+              ]}
+            />
           </div>
         </div>
 
-        {/* Smooth Expanding Filter Panel */}
-        <div
-          className={`grid transition-all duration-300 ease-out ${
-            filtersOpen
-              ? 'grid-rows-[1fr] opacity-100'
-              : 'grid-rows-[0fr] opacity-0 pointer-events-none -mt-3'
-          }`}
-        >
-          <div className="overflow-hidden">
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <select
-                value={formatFilter}
-                onChange={(e) => setFormatFilter(e.target.value)}
-                className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs text-slate-200"
-              >
-                <option value="">All Formats</option>
-                {availableFormats.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={genreFilter}
-                onChange={(e) => setGenreFilter(e.target.value)}
-                className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs text-slate-200"
-              >
-                <option value="">All Genres</option>
-                {availableGenres.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
-                className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs text-slate-200"
-              >
-                <option value="">All Years</option>
-                {availableYears.map((y) => (
-                  <option key={y} value={String(y)}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs text-slate-200"
-              >
-                <option value="updated">Sort: Last Updated</option>
-                <option value="title">Sort: Title</option>
-                <option value="score">Sort: Score</option>
-                <option value="progress">Sort: Progress</option>
-                {type === 'ANIME' && <option value="airing">Sort: Airing Soon</option>}
-              </select>
-
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormatFilter('');
-                    setGenreFilter('');
-                    setYearFilter('');
-                    setSortBy('updated');
-                  }}
-                  className="col-span-2 sm:col-span-4 text-left text-[11px] text-sky-400 hover:underline cursor-pointer px-1"
-                >
-                  Reset filters
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Status Tabs */}
-        <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 border-b border-slate-800/80 pb-3">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveStatus(tab.key)}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                activeStatus === tab.key
-                  ? 'bg-sky-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
+        {/* Spring Expanding Filter Panel */}
+        <AnimatePresence initial={false}>
+          {filtersOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -6 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -6 }}
+              transition={SPRING_SHEET}
+              className="overflow-hidden"
             >
-              {type === 'ANIME' ? tab.animeLabel : tab.mangaLabel}
-            </button>
-          ))}
-        </div>
+              <div className="tactile-card rounded-xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <select
+                  value={formatFilter}
+                  onChange={(e) => setFormatFilter(e.target.value)}
+                  className="tactile-well rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                >
+                  <option value="">All formats</option>
+                  {availableFormats.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={genreFilter}
+                  onChange={(e) => setGenreFilter(e.target.value)}
+                  className="tactile-well rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                >
+                  <option value="">All genres</option>
+                  {availableGenres.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={yearFilter}
+                  onChange={(e) => setYearFilter(e.target.value)}
+                  className="tactile-well rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                >
+                  <option value="">All years</option>
+                  {availableYears.map((y) => (
+                    <option key={y} value={String(y)}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortKey)}
+                  className="tactile-well rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                >
+                  <option value="updated">Sort: Last updated</option>
+                  <option value="title">Sort: Title</option>
+                  <option value="score">Sort: Score</option>
+                  <option value="progress">Sort: Progress</option>
+                  {type === 'ANIME' && <option value="airing">Sort: Airing soon</option>}
+                </select>
+
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormatFilter('');
+                      setGenreFilter('');
+                      setYearFilter('');
+                      setSortBy('updated');
+                    }}
+                    className="col-span-2 sm:col-span-4 text-left text-[11px] font-medium text-sky-400 hover:underline cursor-pointer px-1"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Spring Underline Status Tabs */}
+        <SpringTabs<ListStatus | 'ALL'>
+          layoutId={`tracker-status-${type}`}
+          value={activeStatus}
+          onChange={setActiveStatus}
+          options={STATUS_TABS.map((tab) => ({
+            key: tab.key,
+            label: type === 'ANIME' ? tab.animeLabel : tab.mangaLabel,
+          }))}
+        />
 
         {/* States */}
         {isLoading ? (
@@ -315,53 +323,73 @@ export function TrackerPage({ type }: { type: MediaType }) {
             {Array.from({ length: 10 }).map((_, i) => (
               <div
                 key={i}
-                className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
               />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
             <p className="text-sm text-rose-300">
               Failed to load list: {error instanceof Error ? error.message : 'Unknown error'}
             </p>
             <button
               type="button"
               onClick={() => void refetch()}
-              className="mt-3 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 px-4 py-1.5 text-xs font-medium text-rose-200 cursor-pointer"
+              className="mt-3 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 px-4 py-1.5 text-xs font-medium text-rose-200 cursor-pointer tactile-press"
             >
               Retry
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-10 text-center">
             <p className="text-sm text-slate-400">No titles match this filter.</p>
           </div>
-        ) : layout === 'grid' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {filtered.map((entry) => (
-              <MediaCard
-                key={entry.media.id}
-                entry={entry}
-                layout="grid"
-                scoreFormat={session?.user.scoreFormat}
-                onIncrement={handleIncrement}
-                onEdit={setEditing}
-              />
-            ))}
-          </div>
         ) : (
-          <div className={layout === 'compact' ? 'space-y-1.5' : 'space-y-2.5'}>
-            {filtered.map((entry) => (
-              <MediaCard
-                key={entry.media.id}
-                entry={entry}
-                layout={layout}
-                scoreFormat={session?.user.scoreFormat}
-                onIncrement={handleIncrement}
-                onEdit={setEditing}
-              />
-            ))}
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${activeStatus}-${layout}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={SPRING_SOFT}
+            >
+              {layout === 'grid' ? (
+                <StaggerGrid
+                  className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+                  stagger={0.022}
+                >
+                  {filtered.map((entry) => (
+                    <StaggerItem key={entry.media.id}>
+                      <MediaCard
+                        entry={entry}
+                        layout="grid"
+                        scoreFormat={session?.user.scoreFormat}
+                        onIncrement={handleIncrement}
+                        onEdit={setEditing}
+                      />
+                    </StaggerItem>
+                  ))}
+                </StaggerGrid>
+              ) : (
+                <StaggerGrid
+                  className={layout === 'compact' ? 'space-y-1.5' : 'space-y-2.5'}
+                  stagger={0.016}
+                >
+                  {filtered.map((entry) => (
+                    <StaggerItem key={entry.media.id}>
+                      <MediaCard
+                        entry={entry}
+                        layout={layout}
+                        scoreFormat={session?.user.scoreFormat}
+                        onIncrement={handleIncrement}
+                        onEdit={setEditing}
+                      />
+                    </StaggerItem>
+                  ))}
+                </StaggerGrid>
+              )}
+            </motion.div>
+          </AnimatePresence>
         )}
       </div>
 
@@ -373,6 +401,13 @@ export function TrackerPage({ type }: { type: MediaType }) {
           onDelete={(mediaId) => deleteEntry.mutate({ mediaId, type })}
         />
       )}
+
+      <RandomPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        entries={entries ?? []}
+        defaultType={type}
+      />
     </DesktopLayout>
   );
 }

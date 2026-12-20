@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ChevronRight, Flame, Star, Tv } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronRight, Star } from 'lucide-react';
 import {
   AniListProvider,
   formatMediaTitle,
@@ -19,6 +20,8 @@ import { MediaCard } from '../components/MediaCard';
 import { DiscoverCard } from '../components/DiscoverCard';
 import { EditEntryModal } from '../components/EditEntryModal';
 import { TimeGreetingCard } from '../components/TimeGreetingCard';
+import { StaggerGrid, StaggerItem } from '../components/motion/TactilePrimitives';
+import { EASE_FADE, SPRING_SNAPPY, SPRING_SOFT, SPRING_TACTILE } from '../lib/springs';
 
 export function HomePage() {
   const session = useAuthStore((s) => s.session);
@@ -117,96 +120,133 @@ export function HomePage() {
 
   return (
     <DesktopLayout>
-      <div className="space-y-6">
-        {/* Time-of-Day Animated Anime Sky Greeting Card */}
+      <div className="space-y-8">
+        {/* Atmospheric Time-of-Day Greeting Header */}
         <TimeGreetingCard
           username={session?.user.name}
           animeCount={animeList?.length}
           mangaCount={mangaList?.length}
         />
 
-        {/* Swipable Rotating Seasonal Trending Hero Banner */}
+        {/* Swipable Rotating Seasonal Trending Banner */}
         <section
           onTouchStart={handleHeroTouchStart}
           onTouchEnd={handleHeroTouchEnd}
-          className="hero-banner relative overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-800/80 bg-slate-900/70 sm:min-h-[220px] flex flex-col justify-between shadow-2xl touch-pan-y select-none"
+          className="hero-banner surface-grain relative overflow-hidden rounded-xl border border-slate-800/80 bg-slate-900/70 sm:min-h-[236px] flex flex-col justify-between shadow-lg touch-pan-y select-none"
         >
           {/* Desktop full-bleed background */}
           {heroSlides.map((slide, idx) => (
-            <img
+            <motion.img
               key={slide.id}
               src={slide.bannerUrl}
               alt=""
               aria-hidden="true"
-              className={`hidden sm:block absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-                idx === heroIdx ? 'opacity-45' : 'opacity-0'
-              }`}
+              initial={false}
+              animate={{
+                opacity: idx === heroIdx ? 0.5 : 0,
+                scale: idx === heroIdx ? 1 : 1.035,
+              }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              className="hidden sm:block absolute inset-0 h-full w-full object-cover pointer-events-none"
             />
           ))}
-          <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/40 pointer-events-none" />
+          <div
+            className="hidden sm:block absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(95deg, oklch(0.13 0.014 255 / 0.96) 0%, oklch(0.13 0.014 255 / 0.78) 48%, oklch(0.13 0.014 255 / 0.35) 100%)',
+            }}
+          />
 
           {/* Mobile crisp top banner image */}
           {currentHero?.bannerUrl && (
             <div className="sm:hidden relative h-32 w-full overflow-hidden">
-              <img
-                src={currentHero.bannerUrl}
-                alt={formatMediaTitle(currentHero, titleLang)}
-                className="h-full w-full object-cover"
-              />
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={currentHero.id}
+                  src={currentHero.bannerUrl}
+                  alt={formatMediaTitle(currentHero, titleLang)}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={EASE_FADE}
+                  className="h-full w-full object-cover"
+                />
+              </AnimatePresence>
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
             </div>
           )}
 
-          <div className="relative z-10 p-4 sm:p-6 md:p-8 flex flex-col justify-between flex-1 gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              {currentHero?.coverUrl && (
-                <img
-                  src={currentHero.coverUrl}
-                  alt={formatMediaTitle(currentHero, titleLang)}
-                  className="sm:hidden h-24 w-16 rounded-lg object-cover border border-white/15 shrink-0 mt-0.5 shadow-lg"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                {currentHero ? (
-                  <div className="max-w-2xl space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs font-mono text-amber-300">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 border border-sky-500/30 px-2 py-0.5 text-[11px] text-sky-300">
-                        <Flame className="h-3 w-3" />
-                        Trending Now
-                      </span>
+          <div className="relative z-10 p-4 sm:p-6 md:p-8 flex flex-col justify-between flex-1 gap-5">
+            <AnimatePresence mode="wait">
+              {currentHero ? (
+                <motion.div
+                  key={currentHero.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={SPRING_SOFT}
+                  className="flex items-start gap-3.5 min-w-0"
+                >
+                  {currentHero.coverUrl && (
+                    <img
+                      src={currentHero.coverUrl}
+                      alt={formatMediaTitle(currentHero, titleLang)}
+                      className="sm:hidden h-24 w-16 rounded-lg object-cover border border-white/15 shrink-0 mt-0.5 shadow-lg"
+                    />
+                  )}
+                  <div className="max-w-2xl space-y-2 min-w-0">
+                    <div className="flex items-center gap-2.5 text-xs font-mono">
+                      <span className="text-sky-300">Trending</span>
                       {currentHero.averageScore && (
-                        <span className="inline-flex items-center gap-1">
-                          <Star className="h-3 w-3 fill-amber-300" />
-                          {currentHero.averageScore}%
-                        </span>
+                        <>
+                          <span className="text-slate-500">·</span>
+                          <span className="inline-flex items-center gap-1 text-amber-300">
+                            <Star className="h-3 w-3 fill-amber-300" />
+                            {currentHero.averageScore}%
+                          </span>
+                        </>
+                      )}
+                      {currentHero.seasonYear && (
+                        <>
+                          <span className="text-slate-500">·</span>
+                          <span className="text-slate-300">{currentHero.seasonYear}</span>
+                        </>
                       )}
                     </div>
-                    <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-tight text-white line-clamp-2">
+                    <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white line-clamp-2">
                       {formatMediaTitle(currentHero, titleLang)}
                     </h2>
                     {currentHero.synopsis && (
-                      <p className="text-xs md:text-sm text-slate-300 line-clamp-2">
+                      <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">
                         {currentHero.synopsis.replace(/<[^>]+>/g, '')}
                       </p>
                     )}
                   </div>
-                ) : (
-                  <h2 className="text-xl font-bold tracking-tight text-white">
-                    Trending this season
-                  </h2>
-                )}
-              </div>
-            </div>
+                </motion.div>
+              ) : (
+                <motion.h2
+                  key="fallback"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-xl font-bold tracking-tight text-white"
+                >
+                  Trending this season
+                </motion.h2>
+              )}
+            </AnimatePresence>
 
             <div className="flex items-center justify-between gap-4">
               {currentHero && heroTargetId ? (
-                <Link
-                  to={`/media/anime/${encodeURIComponent(heroTargetId)}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors"
-                >
-                  View Details
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
+                <motion.div whileTap={{ scale: 0.96 }} whileHover={{ x: 2 }} transition={SPRING_SNAPPY}>
+                  <Link
+                    to={`/media/anime/${encodeURIComponent(heroTargetId)}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors"
+                  >
+                    View details
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                </motion.div>
               ) : (
                 <div />
               )}
@@ -219,12 +259,23 @@ export function HomePage() {
                       type="button"
                       onClick={() => setHeroIdx(idx)}
                       aria-label={`Show ${formatMediaTitle(s, titleLang)}`}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                        idx === heroIdx
-                          ? 'w-5 bg-sky-400'
-                          : 'w-1.5 bg-white/30 hover:bg-white/60'
-                      }`}
-                    />
+                      className="relative h-2 w-6 flex items-center justify-center cursor-pointer"
+                    >
+                      <span
+                        className={`block h-1 rounded-full transition-all duration-300 ${
+                          idx === heroIdx
+                            ? 'w-5 bg-sky-400'
+                            : 'w-2 bg-white/30 hover:bg-white/55'
+                        }`}
+                      />
+                      {idx === heroIdx && (
+                        <motion.span
+                          layoutId="hero-slide-dot"
+                          transition={SPRING_TACTILE}
+                          className="absolute inset-x-0.5 h-1 rounded-full bg-sky-400"
+                        />
+                      )}
+                    </button>
                   ))}
                 </div>
               )}
@@ -233,14 +284,17 @@ export function HomePage() {
         </section>
 
         {/* Continue Watching */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Tv className="h-4 w-4 text-sky-400 animate-float-idle" />
-              Continue Watching
+        <section className="space-y-3.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-50">
+              Continue watching
             </h2>
-            <Link to="/anime" className="text-xs text-sky-400 hover:underline shrink-0">
-              View all anime →
+            <Link
+              to="/anime"
+              className="text-xs font-medium text-sky-400 hover:underline shrink-0 inline-flex items-center gap-0.5 tactile-press"
+            >
+              All anime
+              <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -249,42 +303,46 @@ export function HomePage() {
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={i}
-                  className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                  className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : watching.length === 0 ? (
             <p className="text-sm text-slate-400">No anime currently watching.</p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
               {watching.map((entry) => (
-                <MediaCard
-                  key={entry.media.id}
-                  entry={entry}
-                  scoreFormat={session?.user.scoreFormat}
-                  onIncrement={(e) =>
-                    updateEntry.mutate({
-                      mediaId: e.media.id,
-                      type: 'ANIME',
-                      progress: e.progress + 1,
-                    })
-                  }
-                  onEdit={setEditing}
-                />
+                <StaggerItem key={entry.media.id}>
+                  <MediaCard
+                    entry={entry}
+                    scoreFormat={session?.user.scoreFormat}
+                    onIncrement={(e) =>
+                      updateEntry.mutate({
+                        mediaId: e.media.id,
+                        type: 'ANIME',
+                        progress: e.progress + 1,
+                      })
+                    }
+                    onEdit={setEditing}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
         </section>
 
         {/* Continue Reading */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-indigo-400 animate-float-idle" />
-              Continue Reading
+        <section className="space-y-3.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-50">
+              Continue reading
             </h2>
-            <Link to="/manga" className="text-xs text-indigo-400 hover:underline">
-              View all manga →
+            <Link
+              to="/manga"
+              className="text-xs font-medium text-indigo-400 hover:underline shrink-0 inline-flex items-center gap-0.5 tactile-press"
+            >
+              All manga
+              <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -293,42 +351,46 @@ export function HomePage() {
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={i}
-                  className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                  className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : reading.length === 0 ? (
             <p className="text-sm text-slate-400">No manga currently reading.</p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
               {reading.map((entry) => (
-                <MediaCard
-                  key={entry.media.id}
-                  entry={entry}
-                  scoreFormat={session?.user.scoreFormat}
-                  onIncrement={(e) =>
-                    updateEntry.mutate({
-                      mediaId: e.media.id,
-                      type: 'MANGA',
-                      progress: e.progress + 1,
-                    })
-                  }
-                  onEdit={setEditing}
-                />
+                <StaggerItem key={entry.media.id}>
+                  <MediaCard
+                    entry={entry}
+                    scoreFormat={session?.user.scoreFormat}
+                    onIncrement={(e) =>
+                      updateEntry.mutate({
+                        mediaId: e.media.id,
+                        type: 'MANGA',
+                        progress: e.progress + 1,
+                      })
+                    }
+                    onEdit={setEditing}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
         </section>
 
         {/* Popular Anime */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Flame className="h-4 w-4 text-sky-400" />
-              Popular Anime
+        <section className="space-y-3.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-50">
+              Popular anime
             </h2>
-            <Link to="/popular" className="text-xs text-sky-400 hover:underline">
-              Show more →
+            <Link
+              to="/popular"
+              className="text-xs font-medium text-sky-400 hover:underline shrink-0 inline-flex items-center gap-0.5 tactile-press"
+            >
+              See more
+              <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -337,36 +399,37 @@ export function HomePage() {
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={i}
-                  className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                  className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
               {briefPopularAnime.map((media) => (
-                <DiscoverCard
-                  key={media.id}
-                  media={media}
-                  inList={animeListIds.has(media.id)}
-                  onQuickAdd={handleQuickAdd}
-                />
+                <StaggerItem key={media.id}>
+                  <DiscoverCard
+                    media={media}
+                    inList={animeListIds.has(media.id)}
+                    onQuickAdd={handleQuickAdd}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
         </section>
 
         {/* Popular Manga */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Flame className="h-4 w-4 text-indigo-400" />
-              Popular Manga
+        <section className="space-y-3.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-50">
+              Popular manga
             </h2>
             <Link
               to="/popular?type=manga"
-              className="text-xs text-indigo-400 hover:underline"
+              className="text-xs font-medium text-indigo-400 hover:underline shrink-0 inline-flex items-center gap-0.5 tactile-press"
             >
-              Show more →
+              See more
+              <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -375,21 +438,22 @@ export function HomePage() {
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={i}
-                  className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                  className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
                 />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
               {briefPopularManga.map((media) => (
-                <DiscoverCard
-                  key={media.id}
-                  media={media}
-                  inList={mangaListIds.has(media.id)}
-                  onQuickAdd={handleQuickAdd}
-                />
+                <StaggerItem key={media.id}>
+                  <DiscoverCard
+                    media={media}
+                    inList={mangaListIds.has(media.id)}
+                    onQuickAdd={handleQuickAdd}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
         </section>
       </div>

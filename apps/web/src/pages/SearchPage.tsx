@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { Clock, Search, X } from 'lucide-react';
 import {
   useLocalPrefsStore,
@@ -12,6 +13,13 @@ import {
 } from '@mirusync/core';
 import { DesktopLayout } from '../layouts/DesktopLayout';
 import { DiscoverCard } from '../components/DiscoverCard';
+import {
+  SpringSegmentedControl,
+  StaggerGrid,
+  StaggerItem,
+  TactileSwitch,
+} from '../components/motion/TactilePrimitives';
+import { SPRING_SNAPPY } from '../lib/springs';
 
 const GENRES = [
   'Action',
@@ -170,63 +178,48 @@ export function SearchPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Search</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Search</h1>
             <p className="text-sm text-slate-400">
-              Find anime and manga to add to your list.
+              Find anime and manga by title, genre, tag, or season.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-xs text-slate-300">
+              <span>18+ adult</span>
+              <TactileSwitch
                 checked={includeAdult}
-                onChange={(e) => setIncludeAdult(e.target.checked)}
-                className="h-3.5 w-3.5 accent-sky-500 cursor-pointer"
+                onChange={setIncludeAdult}
+                label="Include 18+ adult titles"
               />
-              18+ Adult
-            </label>
-
-            <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setType('ANIME');
-                  setFormat('');
-                }}
-                className={`rounded-md px-3 py-1.5 font-medium cursor-pointer ${
-                  type === 'ANIME' ? 'bg-sky-500 text-slate-950 font-semibold' : 'text-slate-400'
-                }`}
-              >
-                Anime
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setType('MANGA');
-                  setFormat('');
-                  setSeason('');
-                }}
-                className={`rounded-md px-3 py-1.5 font-medium cursor-pointer ${
-                  type === 'MANGA' ? 'bg-indigo-500 text-slate-950 font-semibold' : 'text-slate-400'
-                }`}
-              >
-                Manga
-              </button>
             </div>
+
+            <SpringSegmentedControl<MediaType>
+              layoutId="search-type"
+              value={type}
+              onChange={(next) => {
+                setType(next);
+                setFormat('');
+                if (next === 'MANGA') setSeason('');
+              }}
+              options={[
+                { key: 'ANIME', label: 'Anime' },
+                { key: 'MANGA', label: 'Manga', activeClass: 'bg-indigo-400' },
+              ]}
+            />
           </div>
         </div>
 
         {/* Search + Primary Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative lg:col-span-2">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${type.toLowerCase()} titles…`}
-              className="w-full rounded-xl border border-slate-800 bg-slate-900/70 pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+              placeholder={`Search ${type.toLowerCase()} titles`}
+              className="tactile-well w-full rounded-lg pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
             />
           </div>
 
@@ -237,9 +230,9 @@ export function SearchPage() {
               setGenre(next);
               if (next === 'Hentai') setIncludeAdult(true);
             }}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-200"
+            className="tactile-well rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none"
           >
-            <option value="">All Genres</option>
+            <option value="">All genres</option>
             {GENRES.map((g) => (
               <option key={g} value={g}>
                 {g}
@@ -250,24 +243,24 @@ export function SearchPage() {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SearchSort)}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-200"
+            className="tactile-well rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none"
           >
             <option value="POPULARITY_DESC">Sort: Popularity</option>
-            <option value="SCORE_DESC">Sort: Highest Score</option>
+            <option value="SCORE_DESC">Sort: Highest score</option>
             <option value="START_DATE_DESC">Sort: Newest</option>
           </select>
         </div>
 
         {/* Secondary Filters */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="relative">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div>
             <input
               type="text"
               list="mirusync-popular-tags"
               value={tag}
               onChange={(e) => setTag(e.target.value)}
               placeholder="Tag (e.g. Isekai)"
-              className="w-full rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+              className="tactile-well w-full rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
             />
             <datalist id="mirusync-popular-tags">
               {POPULAR_TAGS.map((t) => (
@@ -279,9 +272,9 @@ export function SearchPage() {
           <select
             value={format}
             onChange={(e) => setFormat(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-200"
+            className="tactile-well rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none"
           >
-            <option value="">All Formats</option>
+            <option value="">All formats</option>
             {formatOptions.map((f) => (
               <option key={f} value={f}>
                 {f}
@@ -292,9 +285,9 @@ export function SearchPage() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-200"
+            className="tactile-well rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none"
           >
-            <option value="">Any Status</option>
+            <option value="">Any status</option>
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
@@ -305,9 +298,9 @@ export function SearchPage() {
           <select
             value={minScore}
             onChange={(e) => setMinScore(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-200"
+            className="tactile-well rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none"
           >
-            <option value="">Any Score</option>
+            <option value="">Any score</option>
             <option value="60">Score 60%+</option>
             <option value="70">Score 70%+</option>
             <option value="80">Score 80%+</option>
@@ -318,12 +311,12 @@ export function SearchPage() {
             value={season}
             onChange={(e) => setSeason(e.target.value)}
             disabled={type === 'MANGA'}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-200 disabled:opacity-40"
+            className="tactile-well rounded-lg px-3 py-2 text-xs text-slate-200 disabled:opacity-40 focus:outline-none"
           >
-            <option value="">Any Season</option>
+            <option value="">Any season</option>
             {SEASONS.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {s.charAt(0) + s.slice(1).toLowerCase()}
               </option>
             ))}
           </select>
@@ -335,7 +328,7 @@ export function SearchPage() {
             value={year}
             onChange={(e) => setYear(e.target.value)}
             placeholder="Year (e.g. 2025)"
-            className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+            className="tactile-well rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
           />
         </div>
 
@@ -344,22 +337,24 @@ export function SearchPage() {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1 text-slate-400">
               <Clock className="h-3 w-3" />
-              Recent:
+              Recent
             </span>
             {recentSearches.map((item) => (
-              <button
+              <motion.button
                 key={item}
                 type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={SPRING_SNAPPY}
                 onClick={() => setQuery(item)}
-                className="rounded-full border border-slate-800 bg-slate-900/70 hover:border-sky-500/40 px-2.5 py-1 text-slate-300 hover:text-sky-300 transition-colors cursor-pointer"
+                className="rounded-md border border-slate-800 bg-slate-900/70 hover:border-sky-500/40 px-2.5 py-1 text-slate-300 hover:text-sky-300 transition-colors cursor-pointer"
               >
                 {item}
-              </button>
+              </motion.button>
             ))}
             <button
               type="button"
               onClick={clearRecentSearches}
-              className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-300 px-1.5 py-1 cursor-pointer"
+              className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-300 px-1.5 py-1 cursor-pointer tactile-press"
               title="Clear recent searches"
             >
               <X className="h-3 w-3" />
@@ -370,39 +365,44 @@ export function SearchPage() {
 
         {/* Results */}
         {!hasFilters ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-12 text-center text-sm text-slate-400">
-            Enter a search term or pick a filter above to explore titles.
+          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-12 text-center text-sm text-slate-400">
+            Enter a title or pick a filter to explore.
           </div>
         ) : isFetching ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
               <div
                 key={i}
-                className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
               />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-300">
             Search failed. Please try again.
           </div>
         ) : (data?.items.length ?? 0) === 0 ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
             No matching titles found.
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <StaggerGrid
+            key={`${type}-${query}-${genre}-${sort}`}
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"
+            stagger={0.02}
+          >
             {data!.items
               .filter((m) => includeAdult || !m.isAdult)
               .map((media) => (
-                <DiscoverCard
-                  key={media.id}
-                  media={media}
-                  inList={listIds.has(media.id)}
-                  onQuickAdd={handleQuickAdd}
-                />
+                <StaggerItem key={media.id}>
+                  <DiscoverCard
+                    media={media}
+                    inList={listIds.has(media.id)}
+                    onQuickAdd={handleQuickAdd}
+                  />
+                </StaggerItem>
               ))}
-          </div>
+          </StaggerGrid>
         )}
       </div>
     </DesktopLayout>

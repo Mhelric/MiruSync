@@ -9,11 +9,18 @@ import {
 } from '@mirusync/core';
 import { DesktopLayout } from '../layouts/DesktopLayout';
 import { DiscoverCard } from '../components/DiscoverCard';
+import {
+  SpringSegmentedControl,
+  SpringTabs,
+  StaggerGrid,
+  StaggerItem,
+  TactileSwitch,
+} from '../components/motion/TactilePrimitives';
 
 const TABS: { key: NewReleaseTab; label: string }[] = [
-  { key: 'just_aired', label: 'Just Aired' },
-  { key: 'this_season', label: 'New This Season' },
-  { key: 'announced', label: 'Recently Announced' },
+  { key: 'just_aired', label: 'Just aired' },
+  { key: 'this_season', label: 'New this season' },
+  { key: 'announced', label: 'Recently announced' },
 ];
 
 function formatAiredAgo(airingAtSec?: number): string {
@@ -73,100 +80,87 @@ export function NewReleasesPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">New Releases</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">New releases</h1>
             <p className="text-sm text-slate-400">
-              Recently aired episodes, newly started seasonal titles, and upcoming announcements.
+              Latest episodes, seasonal premieres, and new announcements.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-xs text-slate-300">
+              <span>My list only</span>
+              <TactileSwitch
                 checked={myListOnly}
-                onChange={(e) => setMyListOnly(e.target.checked)}
-                className="h-3.5 w-3.5 accent-sky-500 cursor-pointer"
+                onChange={setMyListOnly}
+                label="Filter to my list only"
               />
-              My List Only
-            </label>
-
-            <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setType('ANIME')}
-                className={`rounded-md px-3 py-1.5 font-medium cursor-pointer ${
-                  type === 'ANIME' ? 'bg-sky-500 text-slate-950 font-semibold' : 'text-slate-400'
-                }`}
-              >
-                Anime
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setType('MANGA');
-                  if (tab === 'just_aired') setTab('this_season');
-                }}
-                className={`rounded-md px-3 py-1.5 font-medium cursor-pointer ${
-                  type === 'MANGA' ? 'bg-indigo-500 text-slate-950 font-semibold' : 'text-slate-400'
-                }`}
-              >
-                Manga
-              </button>
             </div>
+
+            <SpringSegmentedControl<MediaType>
+              layoutId="new-releases-type"
+              value={type}
+              onChange={(next) => {
+                setType(next);
+                if (next === 'MANGA' && tab === 'just_aired') {
+                  setTab('this_season');
+                }
+              }}
+              options={[
+                { key: 'ANIME', label: 'Anime' },
+                { key: 'MANGA', label: 'Manga', activeClass: 'bg-indigo-400' },
+              ]}
+            />
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-slate-800/80 pb-3">
-          {TABS.filter((t) => type === 'ANIME' || t.key !== 'just_aired').map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                tab === t.key
-                  ? 'bg-sky-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <SpringTabs<NewReleaseTab>
+          layoutId="new-releases-tab"
+          value={tab}
+          onChange={setTab}
+          options={TABS.filter((t) => type === 'ANIME' || t.key !== 'just_aired').map((t) => ({
+            key: t.key,
+            label: t.label,
+          }))}
+        />
 
         {isLoading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
               <div
                 key={i}
-                className="aspect-[3/4] rounded-xl bg-slate-900/80 border border-slate-800 animate-pulse"
+                className="aspect-[3/4] rounded-xl bg-slate-900/70 border border-slate-800 animate-pulse"
               />
             ))}
           </div>
         ) : isError ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
             <p className="text-sm text-rose-300">Failed to load new releases.</p>
             <button
               type="button"
               onClick={() => void refetch()}
-              className="mt-3 rounded-lg bg-rose-500/20 px-4 py-1.5 text-xs text-rose-200 cursor-pointer"
+              className="mt-3 rounded-lg bg-rose-500/20 px-4 py-1.5 text-xs text-rose-200 cursor-pointer tactile-press"
             >
               Retry
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
             {myListOnly
               ? 'None of your tracked titles appeared in this release window.'
               : 'No releases found.'}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <StaggerGrid
+            key={`${type}-${tab}-${myListOnly}`}
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"
+            stagger={0.02}
+          >
             {items.map((item) => {
               const inList =
                 listIds.has(item.media.id) ||
                 (item.media.malId !== undefined && malIds.has(item.media.malId));
               return (
-                <div key={item.media.id} className="space-y-1.5">
+                <StaggerItem key={item.media.id} className="space-y-1.5">
                   <DiscoverCard
                     media={item.media}
                     inList={inList}
@@ -178,10 +172,10 @@ export function NewReleasesPage() {
                       <span>{formatAiredAgo(item.airingAt)}</span>
                     </div>
                   )}
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         )}
       </div>
     </DesktopLayout>
