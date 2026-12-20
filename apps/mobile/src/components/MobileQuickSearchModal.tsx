@@ -12,6 +12,7 @@ import {
   type MediaType,
 } from '@mirusync/core';
 import { API_BASE } from '../lib/mobileAuth';
+import { SpringSegmentedControl, SpringSheet } from './motion/TactilePrimitives';
 
 export function MobileQuickSearchModal({
   open,
@@ -41,7 +42,7 @@ export function MobileQuickSearchModal({
 
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => inputRef.current?.focus(), 60);
+    const t = setTimeout(() => inputRef.current?.focus(), 80);
     return () => clearTimeout(t);
   }, [open]);
 
@@ -61,17 +62,9 @@ export function MobileQuickSearchModal({
     navigate(`/media/${media.type.toLowerCase()}/${encodeURIComponent(targetId)}`);
   }
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col pt-[max(env(safe-area-inset-top),0.75rem)] px-3 pb-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg mx-auto rounded-3xl border border-slate-800 bg-slate-900/95 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <SpringSheet open={open} onClose={onClose} align="top" ariaLabel="Quick search">
+      <div className="rounded-xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Input Bar */}
         <div className="flex items-center gap-2 px-3.5 py-3 border-b border-slate-800/80">
           <Search className="h-4 w-4 text-sky-400 shrink-0" />
@@ -80,14 +73,14 @@ export function MobileQuickSearchModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${type.toLowerCase()} titles…`}
+            placeholder={`Search ${type.toLowerCase()} titles`}
             className="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="p-1 text-slate-400 hover:text-slate-100 cursor-pointer"
+              className="p-1 text-slate-400 hover:text-slate-100 cursor-pointer tactile-press"
               aria-label="Clear search"
             >
               <X className="h-4 w-4" />
@@ -96,34 +89,39 @@ export function MobileQuickSearchModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-xs font-medium text-slate-300 cursor-pointer"
+            className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1 text-xs font-medium text-slate-300 cursor-pointer tactile-press"
           >
             Close
           </button>
         </div>
 
-        {/* Type Switch + Advanced Search link */}
+        {/* Type Switch + Advanced Search */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-slate-800/60">
-          <div className="flex rounded-xl border border-slate-800 bg-slate-950/60 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setType('ANIME')}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 font-medium cursor-pointer ${
-                type === 'ANIME' ? 'bg-sky-500 text-slate-950 font-semibold' : 'text-slate-400'
-              }`}
-            >
-              <Tv className="h-3 w-3" /> Anime
-            </button>
-            <button
-              type="button"
-              onClick={() => setType('MANGA')}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 font-medium cursor-pointer ${
-                type === 'MANGA' ? 'bg-indigo-500 text-slate-950 font-semibold' : 'text-slate-400'
-              }`}
-            >
-              <BookOpen className="h-3 w-3" /> Manga
-            </button>
-          </div>
+          <SpringSegmentedControl<MediaType>
+            layoutId="mobile-quick-search-type"
+            value={type}
+            onChange={setType}
+            buttonClassName="px-2.5 py-1 text-xs"
+            options={[
+              {
+                key: 'ANIME',
+                label: (
+                  <>
+                    <Tv className="h-3 w-3" /> Anime
+                  </>
+                ),
+              },
+              {
+                key: 'MANGA',
+                label: (
+                  <>
+                    <BookOpen className="h-3 w-3" /> Manga
+                  </>
+                ),
+                activeClass: 'bg-indigo-400',
+              },
+            ]}
+          />
 
           <button
             type="button"
@@ -131,9 +129,9 @@ export function MobileQuickSearchModal({
               onClose();
               navigate('/discover?tab=search');
             }}
-            className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 cursor-pointer tactile-press"
           >
-            Full Filters
+            Full filters
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -142,21 +140,21 @@ export function MobileQuickSearchModal({
         <div className="overflow-y-auto p-3 space-y-3">
           {!query.trim() ? (
             <p className="text-xs text-slate-400 text-center py-8">
-              Type a title to search your list &amp; global catalog.
+              Type a title to search your list and the global catalog.
             </p>
           ) : (
             <>
               {localMatches.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-[10px] font-mono uppercase text-sky-400 px-1">
-                    In Your List
+                  <div className="text-[11px] font-medium text-sky-400 px-1">
+                    In your list
                   </div>
                   {localMatches.map((entry) => (
                     <button
                       key={`local-${entry.media.id}`}
                       type="button"
                       onClick={() => openMedia(entry.media)}
-                      className="w-full text-left flex items-center gap-2.5 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-2 cursor-pointer"
+                      className="w-full text-left flex items-center gap-2.5 rounded-lg border border-slate-800/80 bg-slate-950/60 p-2 cursor-pointer tactile-press"
                     >
                       <img
                         src={
@@ -164,7 +162,7 @@ export function MobileQuickSearchModal({
                           'https://placehold.co/60x84/0f172a/64748b?text=?'
                         }
                         alt={formatMediaTitle(entry.media, titleLang, shortTitles)}
-                        className="h-12 w-9 rounded-lg object-cover shrink-0"
+                        className="h-12 w-9 rounded-md object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold text-slate-100 truncate">
@@ -181,11 +179,15 @@ export function MobileQuickSearchModal({
               )}
 
               <div className="space-y-1.5">
-                <div className="text-[10px] font-mono uppercase text-slate-400 px-1">
-                  Global Results
+                <div className="text-[11px] font-medium text-slate-400 px-1">
+                  Global results
                 </div>
                 {isFetching ? (
-                  <p className="text-xs text-slate-400 text-center py-6">Searching…</p>
+                  <div className="space-y-1.5">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div key={i} className="h-14 rounded-lg bg-slate-800/50 animate-pulse" />
+                    ))}
+                  </div>
                 ) : (remoteRes?.items ?? []).length === 0 ? (
                   <p className="text-xs text-slate-500 text-center py-6">No matches found.</p>
                 ) : (
@@ -194,7 +196,7 @@ export function MobileQuickSearchModal({
                       key={media.id}
                       type="button"
                       onClick={() => openMedia(media)}
-                      className="w-full text-left flex items-center gap-2.5 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-2 cursor-pointer"
+                      className="w-full text-left flex items-center gap-2.5 rounded-lg border border-slate-800/80 bg-slate-950/60 p-2 cursor-pointer tactile-press"
                     >
                       <img
                         src={
@@ -202,7 +204,7 @@ export function MobileQuickSearchModal({
                           'https://placehold.co/60x84/0f172a/64748b?text=?'
                         }
                         alt={formatMediaTitle(media, titleLang, shortTitles)}
-                        className="h-12 w-9 rounded-lg object-cover shrink-0"
+                        className="h-12 w-9 rounded-md object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold text-slate-100 truncate">
@@ -226,6 +228,6 @@ export function MobileQuickSearchModal({
           )}
         </div>
       </div>
-    </div>
+    </SpringSheet>
   );
 }

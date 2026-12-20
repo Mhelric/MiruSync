@@ -8,9 +8,10 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig, motion } from 'motion/react';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { Download, LogOut, Sparkles, X } from 'lucide-react';
+import { Download, LogOut, X } from 'lucide-react';
 import {
   useAuthStore,
   useMediaList,
@@ -42,6 +43,8 @@ import { MobileProfilePage } from './pages/MobileProfilePage';
 import { MobileMediaDetailPage } from './pages/MobileMediaDetailPage';
 import { MobileSettingsPage } from './pages/MobileSettingsPage';
 import { MiruSyncLogo } from './components/BrandIcons';
+import { MobileToastHost, SpringSheet } from './components/motion/TactilePrimitives';
+import { SPRING_SNAPPY, SPRING_SOFT } from './lib/springs';
 
 const FALLBACK_APP_VERSION =
   (import.meta.env.VITE_APP_VERSION as string | undefined) || '1.1.0';
@@ -279,10 +282,17 @@ function MobileRoutes() {
   if (booting) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-50 flex flex-col items-center justify-center gap-3">
-        <MiruSyncLogo className="h-16 w-16 animate-pulse" />
-        <span className="text-lg font-bold tracking-tight">
-          Miru<span className="text-sky-400">Sync</span>
-        </span>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={SPRING_SOFT}
+          className="flex flex-col items-center gap-3"
+        >
+          <MiruSyncLogo className="h-14 w-14" />
+          <span className="font-display text-lg font-bold tracking-tight">
+            Miru<span className="text-sky-400">Sync</span>
+          </span>
+        </motion.div>
       </div>
     );
   }
@@ -330,33 +340,28 @@ function MobileRoutes() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {updateInfo && modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-5"
-          onClick={closeUpdateModal}
-        >
-          <div
-            className="w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900/95 p-6 shadow-2xl space-y-4 text-slate-100"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <SpringSheet
+        open={Boolean(updateInfo && modalOpen)}
+        onClose={closeUpdateModal}
+        align="center"
+        className="max-w-sm"
+        ariaLabel="App update available"
+      >
+        {updateInfo && (
+          <div className="rounded-xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl space-y-4 text-slate-100">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
-                  <Sparkles className="h-4 w-4 text-sky-400" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-white">
-                    Update Available
-                  </h2>
-                  <p className="text-xs font-mono text-sky-400">
-                    v{updateInfo.version}
-                  </p>
-                </div>
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  Update available
+                </h2>
+                <p className="text-xs font-mono text-sky-400 mt-0.5">
+                  v{updateInfo.version}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={closeUpdateModal}
-                className="rounded-lg p-1 text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                className="rounded-lg p-1 text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer tactile-press"
                 aria-label="Close update prompt"
               >
                 <X className="h-4 w-4" />
@@ -368,7 +373,7 @@ function MobileRoutes() {
             </p>
 
             {updateInfo.notes && updateInfo.notes.length > 0 && (
-              <ul className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300">
+              <ul className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300">
                 {updateInfo.notes.map((n, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="text-sky-400 mt-0.5">•</span>
@@ -379,76 +384,77 @@ function MobileRoutes() {
             )}
 
             <div className="flex flex-col gap-2 pt-1">
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
                 onClick={() => void Browser.open({ url: updateInfo.apkUrl })}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 py-3 px-4 text-sm font-semibold text-slate-950 transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 hover:bg-sky-400 py-2.5 px-4 text-sm font-semibold text-slate-950 transition-colors cursor-pointer"
               >
                 <Download className="h-4 w-4" />
-                Download &amp; Install Update
-              </button>
+                Download &amp; install
+              </motion.button>
               <button
                 type="button"
                 onClick={closeUpdateModal}
-                className="w-full rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 py-2.5 text-xs font-medium text-slate-300 transition-colors cursor-pointer"
+                className="w-full rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-800 py-2 text-xs font-medium text-slate-300 transition-colors cursor-pointer tactile-press"
               >
                 Later
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </SpringSheet>
 
-      {confirmExit && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-5"
-          onClick={() => setConfirmExit(false)}
-        >
-          <div
-            className="w-full max-w-xs rounded-3xl border border-white/15 bg-slate-900/95 p-5 shadow-2xl space-y-4 text-slate-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center shrink-0">
-                <LogOut className="h-4 w-4 text-rose-400" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-white">Exit MiruSync?</h2>
-                <p className="text-xs text-slate-400">
-                  Are you sure you want to close the app?
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmExit(false)}
-                className="flex-1 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 py-2.5 text-xs font-medium text-slate-300 cursor-pointer"
-              >
-                Stay
-              </button>
-              <button
-                type="button"
-                onClick={() => void CapApp.exitApp()}
-                className="flex-1 rounded-xl bg-rose-500 hover:bg-rose-400 py-2.5 text-xs font-semibold text-white cursor-pointer"
-              >
-                Exit App
-              </button>
+      <SpringSheet
+        open={confirmExit}
+        onClose={() => setConfirmExit(false)}
+        align="center"
+        className="max-w-xs"
+        ariaLabel="Exit confirmation"
+      >
+        <div className="rounded-xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl space-y-4 text-slate-100">
+          <div className="flex items-start gap-3">
+            <LogOut className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <h2 className="text-base font-bold text-white">Exit MiruSync?</h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Close the app and return to your home screen.
+              </p>
             </div>
           </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmExit(false)}
+              className="flex-1 rounded-lg border border-slate-700 bg-slate-950/60 hover:bg-slate-800 py-2 text-xs font-medium text-slate-300 cursor-pointer tactile-press"
+            >
+              Stay
+            </button>
+            <button
+              type="button"
+              onClick={() => void CapApp.exitApp()}
+              className="flex-1 rounded-lg bg-rose-500 hover:bg-rose-400 py-2 text-xs font-semibold text-slate-950 cursor-pointer tactile-press"
+            >
+              Exit
+            </button>
+          </div>
         </div>
-      )}
+      </SpringSheet>
     </>
   );
 }
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <MobileRoutes />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <MobileRoutes />
+          <MobileToastHost />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }

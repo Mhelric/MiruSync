@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Browser } from '@capacitor/browser';
+import { motion } from 'motion/react';
 import {
   Award,
   Bell,
@@ -11,8 +12,6 @@ import {
   Clock,
   ExternalLink,
   Film,
-  Plus,
-  Sparkles,
   Star,
   TrendingUp,
   Users,
@@ -35,7 +34,14 @@ import {
 } from '@mirusync/core';
 import { MobileLayout } from '../layouts/MobileLayout';
 import { MobileEditEntryModal } from '../components/MobileEditEntryModal';
+import {
+  IncrementButton,
+  RollingNumber,
+  SpringSheet,
+} from '../components/motion/TactilePrimitives';
 import { API_BASE } from '../lib/mobileAuth';
+import { SPRING_SNAPPY } from '../lib/springs';
+import { pushToast } from '../lib/toast';
 
 export function MobileMediaDetailPage() {
   const { type: rawType, id: rawId } = useParams<{ type: string; id: string }>();
@@ -90,6 +96,10 @@ export function MobileMediaDetailPage() {
       type,
       status: 'CURRENT',
       progress: 0,
+    });
+    pushToast('Added to list', {
+      detail: formatMediaTitle(media, titleLang, shortTitles),
+      tone: 'success',
     });
   }
 
@@ -170,47 +180,53 @@ export function MobileMediaDetailPage() {
 
           {/* Inline Tracking Bar */}
           {existingEntry ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 flex items-center justify-between gap-3">
+            <div className="tactile-card rounded-xl p-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[10px] font-mono uppercase text-sky-400">
-                  {existingEntry.status}
+                <div className="text-[11px] font-medium text-sky-400 capitalize">
+                  {existingEntry.status.toLowerCase()}
                 </div>
-                <div className="text-sm font-mono font-semibold text-slate-100">
-                  {existingEntry.progress} /{' '}
-                  {(type === 'ANIME' ? media.episodes : media.chapters) ?? '?'}
+                <div className="text-sm font-mono font-semibold text-slate-100 inline-flex items-center gap-1">
+                  <RollingNumber value={existingEntry.progress} />
+                  <span className="text-slate-400">/</span>
+                  <span>{(type === 'ANIME' ? media.episodes : media.chapters) ?? '?'}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
+                <IncrementButton
+                  label="1"
+                  onClick={() => {
                     updateEntry.mutate({
                       mediaId: existingEntry.media.id,
                       type,
                       progress: existingEntry.progress + 1,
-                    })
-                  }
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />1
-                </button>
-                <button
+                    });
+                    pushToast(
+                      `Logged ${type === 'ANIME' ? 'Ep' : 'Ch'} ${existingEntry.progress + 1}`,
+                      { detail: displayTitle, tone: 'success' }
+                    );
+                  }}
+                />
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_SNAPPY}
                   onClick={() => setEditing(true)}
-                  className="rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-2 text-xs font-medium text-slate-200 cursor-pointer"
+                  className="rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
                 >
                   Edit
-                </button>
+                </motion.button>
               </div>
             </div>
           ) : (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
+              transition={SPRING_SNAPPY}
               onClick={handleQuickAdd}
-              className="w-full rounded-2xl bg-sky-500 py-3 text-sm font-semibold text-slate-950 cursor-pointer"
+              className="w-full rounded-xl bg-sky-500 py-3 text-sm font-semibold text-slate-950 cursor-pointer"
             >
-              + Add to List
-            </button>
+              + Add to list
+            </motion.button>
           )}
 
           {/* Release Alerts Toggle */}
@@ -218,17 +234,23 @@ export function MobileMediaDetailPage() {
             const following = isFollowing(media.id);
             const latestChapter = mangaDexData?.chapters?.[0]?.chapter ?? null;
             return (
-              <button
+              <motion.button
                 type="button"
                 disabled={toggleFollow.isPending}
-                onClick={() =>
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => {
                   toggleFollow.mutate({
                     media,
                     currentlyFollowing: following,
                     latestChapter,
-                  })
-                }
-                className={`w-full inline-flex items-center justify-center gap-2 rounded-2xl border py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  });
+                  pushToast(
+                    following ? 'Release alerts muted' : 'Release alerts enabled',
+                    { detail: displayTitle, tone: following ? 'default' : 'success' }
+                  );
+                }}
+                className={`w-full inline-flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                   following
                     ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                     : 'border-slate-800 bg-slate-900/70 text-slate-200'
@@ -237,15 +259,15 @@ export function MobileMediaDetailPage() {
                 {following ? (
                   <>
                     <Bell className="h-3.5 w-3.5" />
-                    Release Alerts On
+                    Release alerts on
                   </>
                 ) : (
                   <>
                     <BellOff className="h-3.5 w-3.5" />
-                    {type === 'MANGA' ? 'Follow Chapter Alerts' : 'Follow Episode Alerts'}
+                    {type === 'MANGA' ? 'Follow chapter alerts' : 'Follow episode alerts'}
                   </>
                 )}
-              </button>
+              </motion.button>
             );
           })()}
 
@@ -310,7 +332,7 @@ export function MobileMediaDetailPage() {
           {type === 'MANGA' && mangaDexData && mangaDexData.chapters.length > 0 && (
             <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5 text-sky-400" />
                   Latest Chapters (MangaDex)
                 </h3>
@@ -382,7 +404,7 @@ export function MobileMediaDetailPage() {
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               {media.format && (
                 <div>
-                  <div className="text-slate-400 font-mono uppercase text-[10px]">
+                  <div className="text-slate-400 font-medium text-[11px]">
                     Format
                   </div>
                   <div className="text-slate-200 font-medium mt-0.5">
@@ -392,7 +414,7 @@ export function MobileMediaDetailPage() {
               )}
               {media.status && (
                 <div>
-                  <div className="text-slate-400 font-mono uppercase text-[10px]">
+                  <div className="text-slate-400 font-medium text-[11px]">
                     Status
                   </div>
                   <div className="text-slate-200 font-medium mt-0.5">
@@ -401,7 +423,7 @@ export function MobileMediaDetailPage() {
                 </div>
               )}
               <div>
-                <div className="text-slate-400 font-mono uppercase text-[10px]">
+                <div className="text-slate-400 font-medium text-[11px]">
                   {type === 'ANIME' ? 'Episodes' : 'Chapters'}
                 </div>
                 <div className="text-slate-200 font-medium mt-0.5">
@@ -410,7 +432,7 @@ export function MobileMediaDetailPage() {
               </div>
               {media.season && media.seasonYear && (
                 <div>
-                  <div className="text-slate-400 font-mono uppercase text-[10px]">
+                  <div className="text-slate-400 font-medium text-[11px]">
                     Season
                   </div>
                   <div className="text-slate-200 font-medium mt-0.5">
@@ -422,7 +444,7 @@ export function MobileMediaDetailPage() {
 
             {media.studios && media.studios.length > 0 && (
               <div className="pt-2 border-t border-slate-800/70">
-                <div className="text-slate-400 font-mono uppercase text-[10px]">
+                <div className="text-slate-400 font-medium text-[11px]">
                   Studios
                 </div>
                 <div className="text-slate-200 font-medium mt-0.5">
@@ -435,7 +457,7 @@ export function MobileMediaDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowAltTitles((v) => !v)}
-                className="flex w-full items-center justify-between text-[10px] font-mono uppercase text-slate-400 cursor-pointer"
+                className="flex w-full items-center justify-between text-[11px] font-medium text-slate-400 cursor-pointer"
               >
                 <span>Alternative Titles</span>
                 <ChevronDown
@@ -473,7 +495,7 @@ export function MobileMediaDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowTags((v) => !v)}
-                  className="flex flex-1 items-center justify-between text-xs font-mono uppercase text-slate-400 cursor-pointer"
+                  className="flex flex-1 items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer"
                 >
                   <span>Tags ({visibleTags.length})</span>
                   <ChevronDown
@@ -524,7 +546,7 @@ export function MobileMediaDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowLinks((v) => !v)}
-                className="flex w-full items-center justify-between text-xs font-mono uppercase text-slate-400 cursor-pointer"
+                className="flex w-full items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer"
               >
                 <span>
                   {type === 'ANIME' ? 'Where to Watch & Links' : 'External Links'} (
@@ -563,7 +585,7 @@ export function MobileMediaDetailPage() {
           {/* Trailer */}
           {media.trailer?.site === 'youtube' && media.trailer.id && (
             <div className="space-y-2">
-              <h2 className="text-xs font-mono uppercase text-slate-400 flex items-center gap-1.5">
+              <h2 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                 <Film className="h-3.5 w-3.5 text-sky-400" />
                 Trailer
               </h2>
@@ -582,10 +604,7 @@ export function MobileMediaDetailPage() {
           {media.relations && media.relations.length > 0 && (
             <section className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-sky-400" />
-                  Relations
-                </h2>
+                <h2 className="text-sm font-bold">Relations</h2>
                 <button
                   type="button"
                   onClick={() => setDetailModal('relations')}
@@ -612,8 +631,8 @@ export function MobileMediaDetailPage() {
                       className="h-16 w-12 rounded-lg object-cover shrink-0 bg-slate-800"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[10px] font-mono uppercase text-sky-400">
-                        {rel.relationType.replace(/_/g, ' ')}
+                      <div className="text-[11px] font-medium text-sky-400 capitalize">
+                        {rel.relationType.replace(/_/g, ' ').toLowerCase()}
                       </div>
                       <div className="text-xs font-semibold text-slate-100 line-clamp-2 mt-0.5">
                         {formatMediaTitle(rel, titleLang, shortTitles)}
@@ -738,25 +757,24 @@ export function MobileMediaDetailPage() {
         />
       )}
 
-      {detailModal && media && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end justify-center"
-          onClick={() => setDetailModal(null)}
-        >
-          <div
-            className="w-full max-w-lg max-h-[82vh] rounded-t-3xl border-t border-slate-800 bg-slate-900 shadow-2xl flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <SpringSheet
+        open={Boolean(detailModal && media)}
+        onClose={() => setDetailModal(null)}
+        align="bottom"
+        ariaLabel={detailModal === 'relations' ? 'All relations' : 'All characters'}
+      >
+        {media && detailModal && (
+          <div className="w-full max-w-lg max-h-[82vh] rounded-t-2xl border-t border-slate-700/80 bg-slate-900 shadow-2xl flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-800">
               <h3 className="text-sm font-semibold text-slate-100">
                 {detailModal === 'relations'
-                  ? `All Relations (${media.relations?.length ?? 0})`
-                  : `All Characters (${media.characters?.length ?? 0})`}
+                  ? `All relations (${media.relations?.length ?? 0})`
+                  : `All characters (${media.characters?.length ?? 0})`}
               </h3>
               <button
                 type="button"
                 onClick={() => setDetailModal(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-white cursor-pointer"
+                className="rounded-lg p-1 text-slate-400 hover:text-white cursor-pointer tactile-press"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -771,7 +789,7 @@ export function MobileMediaDetailPage() {
                         resolveTargetId(rel)
                       )}`}
                       onClick={() => setDetailModal(null)}
-                      className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-2.5"
+                      className="tactile-card flex items-center gap-3 rounded-xl p-2.5 tactile-press"
                     >
                       <img
                         src={
@@ -782,8 +800,8 @@ export function MobileMediaDetailPage() {
                         className="h-14 w-10 rounded-lg object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-mono uppercase text-sky-400">
-                          {rel.relationType.replace(/_/g, ' ')}
+                        <div className="text-[11px] font-medium text-sky-400 capitalize">
+                          {rel.relationType.replace(/_/g, ' ').toLowerCase()}
                         </div>
                         <div className="text-xs font-semibold text-slate-100 line-clamp-2">
                           {formatMediaTitle(rel, titleLang, shortTitles)}
@@ -794,7 +812,7 @@ export function MobileMediaDetailPage() {
                 : (media.characters ?? []).map((ch) => (
                     <div
                       key={ch.id}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/60 p-2.5"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-2.5"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
@@ -837,8 +855,8 @@ export function MobileMediaDetailPage() {
                   ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </SpringSheet>
     </MobileLayout>
   );
 }

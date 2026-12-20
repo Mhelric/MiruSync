@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Browser } from '@capacitor/browser';
-import { Calendar, Check, ExternalLink, Flame, Newspaper, Plus, Search, Sparkles, Star, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Calendar, Check, ExternalLink, Flame, Newspaper, Plus, Radio, Search, Star, X } from 'lucide-react';
 import {
   formatCountdown,
   formatMediaTitle,
@@ -23,7 +24,10 @@ import {
   type SearchSort,
 } from '@mirusync/core';
 import { MobileLayout } from '../layouts/MobileLayout';
+import { TactileSwitch } from '../components/motion/TactilePrimitives';
 import { API_BASE } from '../lib/mobileAuth';
+import { SPRING_SHEET, SPRING_SNAPPY, SPRING_TACTILE } from '../lib/springs';
+import { pushToast } from '../lib/toast';
 
 type DiscoverTab = 'popular' | 'new' | 'calendar' | 'search' | 'news';
 
@@ -240,6 +244,10 @@ export function MobileDiscoverPage() {
       status: 'PLANNING',
       progress: 0,
     });
+    pushToast('Added to planning', {
+      detail: formatMediaTitle(media, titleLang, shortTitles),
+      tone: 'success',
+    });
   }
 
   const calendarDays = useMemo(() => {
@@ -293,7 +301,7 @@ export function MobileDiscoverPage() {
           return (
             <div
               key={media.id}
-              className="rounded-2xl border border-slate-800/80 bg-slate-900/60 overflow-hidden flex flex-col"
+              className="tactile-card rounded-xl overflow-hidden flex flex-col"
             >
               <Link
                 to={`/media/${media.type.toLowerCase()}/${encodeURIComponent(
@@ -310,7 +318,7 @@ export function MobileDiscoverPage() {
                   className="h-full w-full object-cover"
                 />
                 {media.averageScore && (
-                  <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-lg bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-amber-300">
+                  <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-amber-300 border border-white/10">
                     <Star className="h-2.5 w-2.5 fill-amber-300" />
                     {media.averageScore}%
                   </span>
@@ -332,26 +340,28 @@ export function MobileDiscoverPage() {
                   {formatMediaTitle(media, titleLang, shortTitles)}
                 </Link>
 
-                <button
+                <motion.button
                   type="button"
                   disabled={inList}
+                  whileTap={inList ? undefined : { scale: 0.94 }}
+                  transition={SPRING_SNAPPY}
                   onClick={() => handleQuickAdd(media)}
                   className={`w-full inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
                     inList
                       ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
-                      : 'bg-sky-500/15 border border-sky-500/30 text-sky-300 active:scale-95'
+                      : 'bg-sky-500/15 border border-sky-500/35 text-sky-300'
                   }`}
                 >
                   {inList ? (
                     <>
-                      <Check className="h-3 w-3" /> In List
+                      <Check className="h-3 w-3" /> In list
                     </>
                   ) : (
                     <>
                       <Plus className="h-3 w-3" /> Add
                     </>
                   )}
-                </button>
+                </motion.button>
               </div>
             </div>
           );
@@ -363,29 +373,40 @@ export function MobileDiscoverPage() {
   return (
     <MobileLayout title="Discover">
       <div className="space-y-4">
-        {/* Top Segmented 5-Column Pill Bar (all 5 tabs fit on screen) */}
-        <div className="grid grid-cols-5 gap-1 rounded-2xl border border-slate-800/80 bg-slate-900/60 p-1">
+        {/* Top Segmented 5-Column Bar with Spring Indicator */}
+        <div className="grid grid-cols-5 gap-1 rounded-xl border border-slate-800/80 bg-slate-900/70 p-1">
           {[
             { key: 'popular' as const, label: 'Popular', icon: Flame },
-            { key: 'new' as const, label: 'New', icon: Sparkles },
+            { key: 'new' as const, label: 'New', icon: Radio },
             { key: 'calendar' as const, label: 'Schedule', icon: Calendar },
             { key: 'search' as const, label: 'Search', icon: Search },
             { key: 'news' as const, label: 'News', icon: Newspaper },
-          ].map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => selectTab(key)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 px-1 text-[10px] font-medium transition-all cursor-pointer ${
-                tab === key
-                  ? 'bg-sky-500 text-slate-950 font-semibold shadow-sm'
-                  : 'text-slate-300'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{label}</span>
-            </button>
-          ))}
+          ].map(({ key, label, icon: Icon }) => {
+            const active = tab === key;
+            return (
+              <motion.button
+                key={key}
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => selectTab(key)}
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 px-1 text-[10px] font-medium transition-colors cursor-pointer ${
+                  active ? 'text-slate-950 font-semibold' : 'text-slate-300'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-discover-tab-pill"
+                    transition={SPRING_TACTILE}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-lg bg-sky-500 shadow-xs"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                <span className="relative z-10 truncate">{label}</span>
+              </motion.button>
+            );
+          })}
         </div>
 
         {/* Popular */}
@@ -620,88 +641,91 @@ export function MobileDiscoverPage() {
                 More
               </button>
 
-              <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300">
+                <span>18+</span>
+                <TactileSwitch
                   checked={includeAdult}
-                  onChange={(e) => setIncludeAdult(e.target.checked)}
-                  className="accent-sky-500"
+                  onChange={setIncludeAdult}
+                  label="Include 18+ adult results"
                 />
-                18+
-              </label>
-            </div>
-
-            <div
-              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                showAdvFilters ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
-              }`}
-            >
-              <div className="overflow-hidden">
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  <select
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value)}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-xs text-slate-200"
-                  >
-                    <option value="">All Formats</option>
-                    {(mediaType === 'ANIME' ? ANIME_FORMATS : MANGA_FORMATS).map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-xs text-slate-200"
-                  >
-                    <option value="">Any Status</option>
-                    {STATUSES.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={minScore}
-                    onChange={(e) => setMinScore(e.target.value)}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-xs text-slate-200"
-                  >
-                    <option value="">Any Score</option>
-                    <option value="60">Score 60%+</option>
-                    <option value="70">Score 70%+</option>
-                    <option value="80">Score 80%+</option>
-                    <option value="90">Score 90%+</option>
-                  </select>
-
-                  <select
-                    value={season}
-                    onChange={(e) => setSeason(e.target.value)}
-                    disabled={mediaType === 'MANGA'}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-xs text-slate-200 disabled:opacity-40"
-                  >
-                    <option value="">Any Season</option>
-                    {SEASONS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-
-                  <input
-                    type="number"
-                    min={1960}
-                    max={2030}
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    placeholder="Year (e.g. 2025)"
-                    className="col-span-2 rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-xs text-slate-100 placeholder:text-slate-500"
-                  />
-                </div>
               </div>
             </div>
+
+            <AnimatePresence initial={false}>
+              {showAdvFilters && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, y: -4 }}
+                  animate={{ opacity: 1, height: 'auto', y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -4 }}
+                  transition={SPRING_SHEET}
+                  className="overflow-hidden"
+                >
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                    <select
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value)}
+                      className="tactile-well rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none"
+                    >
+                      <option value="">All formats</option>
+                      {(mediaType === 'ANIME' ? ANIME_FORMATS : MANGA_FORMATS).map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                      className="tactile-well rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none"
+                    >
+                      <option value="">Any status</option>
+                      {STATUSES.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={minScore}
+                      onChange={(e) => setMinScore(e.target.value)}
+                      className="tactile-well rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none"
+                    >
+                      <option value="">Any score</option>
+                      <option value="60">Score 60%+</option>
+                      <option value="70">Score 70%+</option>
+                      <option value="80">Score 80%+</option>
+                      <option value="90">Score 90%+</option>
+                    </select>
+
+                    <select
+                      value={season}
+                      onChange={(e) => setSeason(e.target.value)}
+                      disabled={mediaType === 'MANGA'}
+                      className="tactile-well rounded-lg px-2.5 py-2 text-xs text-slate-200 disabled:opacity-40 focus:outline-none"
+                    >
+                      <option value="">Any season</option>
+                      {SEASONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s.charAt(0) + s.slice(1).toLowerCase()}
+                        </option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="number"
+                      min={1960}
+                      max={2030}
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                      placeholder="Year (e.g. 2025)"
+                      className="tactile-well col-span-2 rounded-lg px-2.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {recentSearches.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">

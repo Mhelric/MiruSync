@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Sparkles, Star, Tv } from 'lucide-react';
+import { BookOpen, Star, Tv } from 'lucide-react';
 import {
   formatMediaTitle,
   useAuthStore,
@@ -11,6 +11,7 @@ import {
 } from '@mirusync/core';
 import { MobileLayout } from '../layouts/MobileLayout';
 import { AniListIcon, MalIcon } from '../components/BrandIcons';
+import { RollingNumber } from '../components/motion/TactilePrimitives';
 import { API_BASE } from '../lib/mobileAuth';
 
 export function MobileProfilePage() {
@@ -67,7 +68,7 @@ export function MobileProfilePage() {
     <MobileLayout title="Profile">
       <div className="space-y-5">
         {/* Profile Header Card */}
-        <section className="rounded-3xl border border-slate-800/80 bg-slate-900/60 overflow-hidden">
+        <section className="tactile-card rounded-xl overflow-hidden">
           {profileDetails?.bannerUrl && (
             <div className="h-28 relative bg-slate-900">
               <img
@@ -85,10 +86,10 @@ export function MobileProfilePage() {
                 <img
                   src={session.user.avatarUrl}
                   alt={session.user.name}
-                  className="h-16 w-16 rounded-full object-cover border-2 border-slate-700 shrink-0"
+                  className="h-16 w-16 rounded-xl object-cover border border-slate-700 shrink-0"
                 />
               ) : (
-                <div className="h-16 w-16 rounded-full bg-slate-800 flex items-center justify-center text-xl font-bold text-slate-300 shrink-0">
+                <div className="h-16 w-16 rounded-xl bg-slate-800 flex items-center justify-center text-xl font-bold text-slate-300 shrink-0">
                   {session?.user.name.slice(0, 1).toUpperCase()}
                 </div>
               )}
@@ -113,45 +114,49 @@ export function MobileProfilePage() {
           </div>
         </section>
 
-        {/* Stat Tiles (Mean Score spans full width on 2-col mobile grid) */}
+        {/* Stat Tiles */}
         <section className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3.5">
+          <div className="tactile-card rounded-xl p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-slate-400">
               <Tv className="h-3.5 w-3.5 text-sky-400" />
               Anime
             </div>
-            <div className="mt-1 text-2xl font-bold font-mono">{stats.totalAnime}</div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3.5">
-            <div className="text-xs text-slate-400">Episodes Watched</div>
-            <div className="mt-1 text-2xl font-bold font-mono text-sky-400">
-              {stats.episodesWatched}
+            <div className="mt-1 text-2xl font-bold font-mono">
+              <RollingNumber value={stats.totalAnime} />
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3.5">
+          <div className="tactile-card rounded-xl p-3.5">
+            <div className="text-xs text-slate-400">Episodes watched</div>
+            <div className="mt-1 text-2xl font-bold font-mono text-sky-400">
+              <RollingNumber value={stats.episodesWatched} />
+            </div>
+          </div>
+
+          <div className="tactile-card rounded-xl p-3.5">
             <div className="flex items-center gap-1.5 text-xs text-slate-400">
               <BookOpen className="h-3.5 w-3.5 text-indigo-400" />
               Manga
             </div>
-            <div className="mt-1 text-2xl font-bold font-mono">{stats.totalManga}</div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3.5">
-            <div className="text-xs text-slate-400">Chapters Read</div>
-            <div className="mt-1 text-2xl font-bold font-mono text-indigo-400">
-              {stats.chaptersRead}
+            <div className="mt-1 text-2xl font-bold font-mono">
+              <RollingNumber value={stats.totalManga} />
             </div>
           </div>
 
-          <div className="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/50 p-3.5 flex items-center justify-between">
+          <div className="tactile-card rounded-xl p-3.5">
+            <div className="text-xs text-slate-400">Chapters read</div>
+            <div className="mt-1 text-2xl font-bold font-mono text-indigo-400">
+              <RollingNumber value={stats.chaptersRead} />
+            </div>
+          </div>
+
+          <div className="col-span-2 tactile-card rounded-xl p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
               <Star className="h-4 w-4 text-amber-400" />
-              Mean Score
+              Mean score
             </div>
             <div className="text-2xl font-bold font-mono text-amber-300">
-              {stats.meanScore ? `${stats.meanScore}%` : '—'}
+              <RollingNumber value={stats.meanScore ? `${stats.meanScore}%` : '—'} />
             </div>
           </div>
         </section>
@@ -159,10 +164,7 @@ export function MobileProfilePage() {
         {/* Favorites Horizontal Rail */}
         {recentFavorites.length > 0 && (
           <section className="space-y-2.5">
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-400" />
-              Favorites
-            </h2>
+            <h2 className="text-sm font-bold">Favorites</h2>
             <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x no-scrollbar">
               {recentFavorites.map((fav) => {
                 const favType = fav.mediaType ?? (fav.kind === 'MANGA' ? 'MANGA' : 'ANIME');
@@ -170,7 +172,7 @@ export function MobileProfilePage() {
                   <Link
                     key={fav.id}
                     to={`/media/${favType.toLowerCase()}/${encodeURIComponent(fav.id)}`}
-                    className="w-28 shrink-0 snap-start rounded-2xl border border-slate-800/80 bg-slate-900/60 overflow-hidden flex flex-col"
+                    className="tactile-card w-28 shrink-0 snap-start rounded-xl overflow-hidden flex flex-col tactile-press"
                   >
                     <div className="aspect-[3/4] bg-slate-900">
                       <img
@@ -195,7 +197,7 @@ export function MobileProfilePage() {
         {/* Recent Updates */}
         {recentUpdates.length > 0 && (
           <section className="space-y-2.5">
-            <h2 className="text-sm font-bold">Recent Activity</h2>
+            <h2 className="text-sm font-bold">Recent activity</h2>
             <div className="space-y-2">
               {recentUpdates.map((entry) => (
                 <Link
@@ -203,7 +205,7 @@ export function MobileProfilePage() {
                   to={`/media/${entry.media.type.toLowerCase()}/${encodeURIComponent(
                     resolveMediaId(entry.media)
                   )}`}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/50 p-2.5"
+                  className="tactile-card flex items-center gap-3 rounded-xl p-2.5 tactile-press"
                 >
                   <img
                     src={

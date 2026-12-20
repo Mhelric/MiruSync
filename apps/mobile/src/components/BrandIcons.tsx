@@ -3,80 +3,50 @@ import { Globe } from 'lucide-react';
 
 export function MiruSyncLogo({ className = 'h-8 w-8' }: { className?: string }) {
   const id = useId();
-  const borderGrad = `${id}-border`;
-  const ambientGlow = `${id}-ambient`;
-  const topGrad = `${id}-top`;
-  const midGrad = `${id}-mid`;
-  const botGrad = `${id}-bot`;
-  const barGlow = `${id}-glow`;
+  const topFill = `${id}-top`;
+  const midFill = `${id}-mid`;
+  const botFill = `${id}-bot`;
 
   return (
     <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id={borderGrad} x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+        <linearGradient id={topFill} x1="18" y1="15" x2="46" y2="23" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#38bdf8" />
-          <stop offset="50%" stopColor="#818cf8" />
-          <stop offset="100%" stopColor="#c084fc" />
+          <stop offset="100%" stopColor="#0284c7" />
         </linearGradient>
-        <radialGradient id={ambientGlow} cx="50%" cy="56%" r="46%">
-          <stop offset="0%" stopColor="#a855f7" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#090d1a" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={topGrad} x1="18" y1="15" x2="46" y2="23" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9333ea" />
-          <stop offset="100%" stopColor="#6d28d9" />
+        <linearGradient id={midFill} x1="18" y1="27" x2="43" y2="35" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#94a3b8" />
+          <stop offset="100%" stopColor="#cbd5e1" />
         </linearGradient>
-        <linearGradient id={midGrad} x1="18" y1="27" x2="43" y2="35" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4f46e5" />
-          <stop offset="100%" stopColor="#5b21b6" />
+        <linearGradient id={botFill} x1="16" y1="40" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0ea5e9" />
+          <stop offset="100%" stopColor="#38bdf8" />
         </linearGradient>
-        <linearGradient id={botGrad} x1="16" y1="40" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#c026d3" />
-          <stop offset="55%" stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#d946ef" />
-        </linearGradient>
-        <filter id={barGlow} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="2.2" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
-      <rect width="64" height="64" rx="16" fill="#090d1a" className="ms-logo-bg transition-colors" />
-      <rect width="64" height="64" rx="16" fill={`url(#${ambientGlow})`} className="ms-logo-ambient transition-opacity" />
+      <rect width="64" height="64" rx="14" fill="#11151d" className="ms-logo-bg transition-colors" />
       <rect
-        x="1.5"
-        y="1.5"
-        width="61"
-        height="61"
-        rx="14.5"
-        stroke={`url(#${borderGrad})`}
-        strokeOpacity="0.45"
-        strokeWidth="1.5"
+        x="1.25"
+        y="1.25"
+        width="61.5"
+        height="61.5"
+        rx="12.75"
+        stroke="currentColor"
+        strokeOpacity="0.16"
+        strokeWidth="1.25"
       />
-      <g transform="rotate(10 32 32)">
+      <g transform="rotate(9 32 32)">
         <path
-          d="M18.5 17.4 Q18.5 15 20.9 15 Q32 13.2 43.1 15 Q45.5 15 45.5 17.4 L45.5 20.1 Q45.5 22.5 43.1 22.5 Q32 20.7 20.9 22.5 Q18.5 22.5 18.5 20.1 Z"
-          fill={`url(#${topGrad})`}
-          stroke="#e9d5ff"
-          strokeOpacity="0.22"
-          strokeWidth="0.6"
+          d="M18.5 17.4 Q18.5 15 20.9 15 Q32 13.4 43.1 15 Q45.5 15 45.5 17.4 L45.5 20.1 Q45.5 22.5 43.1 22.5 Q32 20.9 20.9 22.5 Q18.5 22.5 18.5 20.1 Z"
+          fill={`url(#${topFill})`}
         />
         <path
-          d="M18.5 29.9 Q18.5 27.5 20.9 27.5 Q30.5 25.9 40.1 27.5 Q42.5 27.5 42.5 29.9 L42.5 32.6 Q42.5 35 40.1 35 Q30.5 33.4 20.9 35 Q18.5 35 18.5 32.6 Z"
-          fill={`url(#${midGrad})`}
-          stroke="#c7d2fe"
-          strokeOpacity="0.18"
-          strokeWidth="0.6"
+          d="M18.5 29.9 Q18.5 27.5 20.9 27.5 Q30.5 26 40.1 27.5 Q42.5 27.5 42.5 29.9 L42.5 32.6 Q42.5 35 40.1 35 Q30.5 33.5 20.9 35 Q18.5 35 18.5 32.6 Z"
+          fill={`url(#${midFill})`}
+          opacity="0.86"
         />
         <path
-          d="M16.5 42.5 Q16.5 40 19 40 Q32 38.2 45 40 Q47.5 40 47.5 42.5 L47.5 45.5 Q47.5 48 45 48 Q32 46.2 19 48 Q16.5 48 16.5 45.5 Z"
-          fill={`url(#${botGrad})`}
-          stroke="#f5d0fe"
-          strokeOpacity="0.3"
-          strokeWidth="0.6"
-          filter={`url(#${barGlow})`}
+          d="M16.5 42.5 Q16.5 40 19 40 Q32 38.4 45 40 Q47.5 40 47.5 42.5 L47.5 45.5 Q47.5 48 45 48 Q32 46.4 19 48 Q16.5 48 16.5 45.5 Z"
+          fill={`url(#${botFill})`}
         />
       </g>
     </svg>

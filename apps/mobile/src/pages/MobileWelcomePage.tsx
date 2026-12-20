@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Browser } from '@capacitor/browser';
-import { Download } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, Download } from 'lucide-react';
 import { AniListIcon, MalIcon, MiruSyncLogo } from '../components/BrandIcons';
 import { API_BASE, startMobileOAuth } from '../lib/mobileAuth';
 import { openUpdateModal, useUpdateState } from '../lib/updateStore';
+import { EASE_FADE, SPRING_SHEET, SPRING_SNAPPY, SPRING_SOFT } from '../lib/springs';
 
 const SCENES = [
   { title: 'Frieren', gifUrl: `${API_BASE}/scenes/frieren.gif`, durationMs: 2200 },
@@ -62,7 +64,9 @@ export function MobileWelcomePage() {
       setLoaded(false);
       setQueue((prev) => {
         const rest = prev.slice(1);
-        return rest.length >= 2 ? rest : [...rest, ...buildShuffledQueue(SCENES.length, rest[0] ?? sceneIdx)];
+        return rest.length >= 2
+          ? rest
+          : [...rest, ...buildShuffledQueue(SCENES.length, rest[0] ?? sceneIdx)];
       });
       setPlayCount((c) => c + 1);
     }, duration);
@@ -90,22 +94,8 @@ export function MobileWelcomePage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-slate-950 text-slate-50 flex items-center justify-center p-4">
-      {updateInfo && (
-        <button
-          type="button"
-          onClick={openUpdateModal}
-          className="fixed top-[max(env(safe-area-inset-top),0.75rem)] left-4 right-4 z-40 rounded-2xl border border-sky-400/40 bg-slate-900/80 backdrop-blur-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-sky-300 shadow-xl cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5 font-medium truncate">
-            <Download className="h-3.5 w-3.5 shrink-0 animate-float-idle" />
-            Update v{updateInfo.version} available
-          </span>
-          <span className="font-semibold underline shrink-0">Tap to update</span>
-        </button>
-      )}
-
-      {/* Full-Screen Crisp Unblurred Anime Scene Background */}
+    <main className="surface-grain relative min-h-screen overflow-hidden bg-slate-950 text-slate-50 flex flex-col justify-between p-6 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+      {/* Full-Screen Crisp Anime Scene Background */}
       <div className="fixed inset-0 z-0 overflow-hidden bg-slate-950" aria-hidden="true">
         {prevIdx !== null && (
           <img
@@ -125,74 +115,139 @@ export function MobileWelcomePage() {
           }`}
           style={{ imageRendering: 'auto' }}
         />
-        {/* Light radial vignette so the crisp GIF stays vivid & visible */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at center, rgba(2,6,23,0.12) 0%, rgba(2,6,23,0.42) 75%, rgba(2,6,23,0.65) 100%)',
+              'linear-gradient(180deg, oklch(0.115 0.012 255 / 0.52) 0%, oklch(0.115 0.012 255 / 0.35) 38%, oklch(0.115 0.012 255 / 0.92) 78%, oklch(0.115 0.012 255 / 0.98) 100%)',
           }}
         />
       </div>
 
-      {/* True Translucent Glassmorphism Sign-In Card */}
-      <div className="relative z-10 w-full max-w-sm rounded-3xl overflow-hidden bg-slate-950/35 backdrop-blur-[2px] border border-white/25 p-7 shadow-2xl space-y-5 text-white">
-        <div className="flex items-center gap-3">
-          <MiruSyncLogo className="h-11 w-11 shrink-0 animate-float-idle" />
-          <span className="text-xl font-bold tracking-tight text-white">
-            Miru<span className="text-sky-400">Sync</span>
-          </span>
+      {/* Top Bar */}
+      <div className="relative z-10 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <MiruSyncLogo className="h-8 w-8 shrink-0" />
+            <span className="font-display text-lg font-bold tracking-tight text-white">
+              Miru<span className="text-sky-400">Sync</span>
+            </span>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={SCENES[sceneIdx].title}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={EASE_FADE}
+              className="font-mono text-[11px] text-slate-200/85"
+            >
+              {SCENES[sceneIdx].title}
+            </motion.span>
+          </AnimatePresence>
         </div>
 
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-extrabold tracking-tight leading-tight text-white">
-            Track anime &amp; manga in one place.
+        {updateInfo && (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.98 }}
+            transition={SPRING_SNAPPY}
+            onClick={openUpdateModal}
+            className="w-full rounded-xl border border-sky-400/40 bg-slate-900/85 backdrop-blur-md px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-sky-300 shadow-lg cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium truncate">
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              Update v{updateInfo.version} available
+            </span>
+            <span className="font-semibold underline shrink-0">Tap to update</span>
+          </motion.button>
+        )}
+      </div>
+
+      {/* Bottom Editorial Sign-In Block */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SPRING_SOFT}
+        className="relative z-10 w-full max-w-sm mx-auto space-y-5 pt-16"
+      >
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl font-bold tracking-tight leading-[1.08] text-white">
+            Your anime &amp; manga log, synced live.
           </h1>
-          <p className="text-sm text-slate-200 leading-relaxed">
-            Sign in with MyAnimeList or AniList. Same fast experience across Desktop and Android, synced live.
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Sign in with MyAnimeList or AniList to track episodes, chapters, and airing alerts.
           </p>
         </div>
 
         <div className="space-y-2.5 pt-1">
-          <button
+          <motion.button
             type="button"
             disabled={connecting !== null}
+            whileTap={{ scale: 0.97 }}
+            transition={SPRING_SNAPPY}
             onClick={() => handleLogin('mal')}
-            className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#00a6fb] hover:bg-[#0094e0] active:scale-[0.98] disabled:opacity-70 text-white font-semibold px-4 py-3 text-sm transition-all cursor-pointer"
+            className="w-full flex items-center justify-between rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-70 text-slate-950 font-semibold px-4 py-3 text-sm transition-colors cursor-pointer"
           >
-            <MalIcon className="h-5 w-5 rounded" />
-            Continue with MyAnimeList
-          </button>
+            <span className="inline-flex items-center gap-2.5">
+              <MalIcon className="h-5 w-5 rounded" />
+              Continue with MyAnimeList
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             disabled={connecting !== null}
+            whileTap={{ scale: 0.97 }}
+            transition={SPRING_SNAPPY}
             onClick={() => handleLogin('anilist')}
-            className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-white/25 bg-white/15 hover:bg-white/20 backdrop-blur-md active:scale-[0.98] disabled:opacity-70 text-white font-semibold px-4 py-3 text-sm transition-all cursor-pointer"
+            className="w-full flex items-center justify-between rounded-xl border border-white/20 bg-slate-950/60 backdrop-blur-md disabled:opacity-70 text-white font-semibold px-4 py-3 text-sm transition-colors cursor-pointer"
           >
-            <AniListIcon className="h-5 w-5 rounded" />
-            Continue with AniList
-          </button>
+            <span className="inline-flex items-center gap-2.5">
+              <AniListIcon className="h-5 w-5 rounded" />
+              Continue with AniList
+            </span>
+            <ArrowRight className="h-4 w-4 text-slate-300" />
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Smooth Connecting Overlay */}
-      {connecting && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-slate-950/85 backdrop-blur-xl p-6 text-slate-100">
-          <MiruSyncLogo className="h-14 w-14 animate-pulse" />
-          <div className="flex items-center gap-2.5 text-sm font-medium">
-            <span className="h-4 w-4 rounded-full border-2 border-sky-400 border-t-transparent animate-spin" />
-            Connecting to {connecting === 'mal' ? 'MyAnimeList' : 'AniList'}…
-          </div>
-          <button
-            type="button"
-            onClick={() => setConnecting(null)}
-            className="mt-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-medium text-slate-200 cursor-pointer"
+      {/* Spring Connecting Overlay */}
+      <AnimatePresence>
+        {connecting && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={EASE_FADE}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-slate-950/88 backdrop-blur-xl p-6 text-slate-100"
           >
-            Cancel
-          </button>
-        </div>
-      )}
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={SPRING_SHEET}
+              className="flex flex-col items-center gap-4"
+            >
+              <div className="relative flex items-center justify-center">
+                <div className="h-20 w-20 rounded-full border-2 border-slate-700 border-t-sky-400 animate-spin" />
+                <MiruSyncLogo className="h-10 w-10 absolute" />
+              </div>
+              <div className="text-sm font-medium text-white">
+                Connecting to {connecting === 'mal' ? 'MyAnimeList' : 'AniList'}
+              </div>
+              <button
+                type="button"
+                onClick={() => setConnecting(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-300 cursor-pointer tactile-press"
+              >
+                Cancel
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }
