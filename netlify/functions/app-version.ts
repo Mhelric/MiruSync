@@ -1,9 +1,9 @@
 import type { Context } from '@netlify/functions';
 
 const FALLBACK_VERSION = {
-  version: '1.1.0',
+  version: '1.2.41',
   apkUrl: 'https://github.com/Mhelric/MiruSync/releases/latest/download/MiruSync.apk',
-  publishedAt: '2026-11-18',
+  publishedAt: '2026-12-22',
   notes: [
     'Persistent release signing for conflict-free APK updates',
     'Capacitor Local Notifications & Airing Today Home-Screen Widget',

@@ -64,7 +64,7 @@ export function WelcomePage() {
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [playCount, setPlayCount] = useState(0);
   const [loaded, setLoaded] = useState(true);
-  const [apkVersion, setApkVersion] = useState('1.2.39');
+  const [apkVersion, setApkVersion] = useState('1.2.41');
   const [connectingProvider, setConnectingProvider] = useState<'mal' | 'anilist' | null>(null);
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function WelcomePage() {
   }
 
   return (
-    <main className="surface-grain relative min-h-screen flex flex-col justify-between bg-slate-950 text-slate-50 p-6 sm:p-10 lg:p-14 overflow-hidden">
+    <main className="surface-grain relative h-[100dvh] min-h-[100svh] flex flex-col justify-between bg-slate-950 text-slate-50 px-5 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1rem)] sm:p-10 lg:p-14 overflow-y-auto overflow-x-hidden">
       {/* Rotating Anime Scene Backdrop */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-slate-950">
         {prevIndex !== null && (
@@ -167,15 +167,15 @@ export function WelcomePage() {
       </motion.header>
 
       {/* Main Left-Aligned Editorial Block */}
-      <div className="relative z-10 w-full max-w-md my-auto py-12">
+      <div className="relative z-10 w-full max-w-md my-auto py-4 sm:py-12">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={SPRING_SOFT}
-          className="space-y-6"
+          className="space-y-4 sm:space-y-6"
         >
-          <div className="space-y-3">
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.06] text-white">
+          <div className="space-y-2.5 sm:space-y-3">
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.06] text-white">
               Your anime &amp; manga log, synced live.
             </h1>
             <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-sm">

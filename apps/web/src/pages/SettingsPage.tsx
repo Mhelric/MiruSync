@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Bell, Download, Info, Shield, Trash2, Upload } from 'lucide-react';
@@ -182,6 +182,18 @@ export function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pushMessage, setPushMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [appVersion, setAppVersion] = useState(
+    (import.meta.env.VITE_APP_VERSION as string | undefined) || '1.2.41'
+  );
+
+  useEffect(() => {
+    fetch(`${getDefaultApiBase()}/api/app-version?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { version?: string } | null) => {
+        if (data?.version) setAppVersion(data.version.replace(/^v/i, ''));
+      })
+      .catch(() => {});
+  }, []);
   const [importPreview, setImportPreview] = useState<ParsedImportPreview | null>(null);
   const [importProgress, setImportProgress] = useState<{
     done: number;
@@ -676,7 +688,7 @@ export function SettingsPage() {
             <Info className="h-4 w-4 text-sky-400" />
             <h2 className="text-sm font-semibold text-slate-200">About MiruSync</h2>
             <span className="rounded-full border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-mono text-slate-400">
-              v1.1.0
+              v{appVersion}
             </span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">

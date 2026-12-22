@@ -77,7 +77,17 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMobileDiscoverOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileDiscoverOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileDiscoverOpen]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

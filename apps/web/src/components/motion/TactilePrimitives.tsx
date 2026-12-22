@@ -459,7 +459,35 @@ export function TactileSwitch({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Spring Modal / Sheet with AnimatePresence & Escape handling                */
+/* Reference-counted background scroll lock for open modals/sheets             */
+/* -------------------------------------------------------------------------- */
+
+let activeScrollLocks = 0;
+let prevBodyOverflow = '';
+let prevHtmlOverflow = '';
+
+function lockBackgroundScroll() {
+  if (typeof document === 'undefined') return;
+  if (activeScrollLocks === 0) {
+    prevBodyOverflow = document.body.style.overflow;
+    prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+  }
+  activeScrollLocks += 1;
+}
+
+function unlockBackgroundScroll() {
+  if (typeof document === 'undefined') return;
+  activeScrollLocks = Math.max(0, activeScrollLocks - 1);
+  if (activeScrollLocks === 0) {
+    document.body.style.overflow = prevBodyOverflow;
+    document.documentElement.style.overflow = prevHtmlOverflow;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Spring Modal / Sheet with AnimatePresence, scroll lock & swipe-to-close    */
 /* -------------------------------------------------------------------------- */
 
 export function SpringModal({
@@ -469,6 +497,7 @@ export function SpringModal({
   align = 'center',
   className = 'max-w-lg',
   ariaLabel,
+  swipeToClose = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -476,15 +505,27 @@ export function SpringModal({
   align?: 'center' | 'top' | 'bottom-mobile';
   className?: string;
   ariaLabel?: string;
+  swipeToClose?: boolean;
 }) {
+  const dragY = useMotionValue(0);
+  const backdropDragOpacity = useTransform(dragY, [0, 320], [1, 0.2]);
+  const enableSwipe = swipeToClose && align !== 'top';
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      dragY.set(0);
+      return;
+    }
+    lockBackgroundScroll();
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unlockBackgroundScroll();
+    };
+  }, [open, onClose, dragY]);
 
   const containerAlign =
     align === 'top'
@@ -493,7 +534,7 @@ export function SpringModal({
         ? 'items-end sm:items-center p-0 sm:p-4'
         : 'items-center p-3 sm:p-4';
 
-  const initialY = align === 'top' ? -14 : align === 'bottom-mobile' ? 28 : 14;
+  const initialY = align === 'top' ? -14 : align === 'bottom-mobile' ? 40 : 20;
 
   return (
     <AnimatePresence>
@@ -503,8 +544,9 @@ export function SpringModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={EASE_FADE}
+          style={enableSwipe ? { opacity: backdropDragOpacity } : undefined}
           onClick={onClose}
-          className={`fixed inset-0 z-50 flex justify-center bg-slate-950/75 backdrop-blur-xs ${containerAlign}`}
+          className={`fixed inset-0 z-50 flex justify-center bg-slate-950/75 backdrop-blur-xs overscroll-none ${containerAlign}`}
         >
           <motion.div
             role="dialog"
@@ -512,10 +554,24 @@ export function SpringModal({
             aria-label={ariaLabel}
             initial={{ opacity: 0, y: initialY, scale: 0.965 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: initialY * 0.6, scale: 0.97 }}
+            exit={{ opacity: 0, y: align === 'top' ? -12 : 120, scale: 0.965 }}
             transition={SPRING_SHEET}
+            drag={enableSwipe ? 'y' : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.7 }}
+            dragSnapToOrigin
+            onDragEnd={
+              enableSwipe
+                ? (_, info) => {
+                    if (info.offset.y > 105 || info.velocity.y > 460) {
+                      onClose();
+                    }
+                  }
+                : undefined
+            }
+            style={enableSwipe ? { y: dragY } : undefined}
             onClick={(e) => e.stopPropagation()}
-            className={`w-full ${className}`}
+            className={`w-full ${className} ${enableSwipe ? 'touch-pan-x' : ''}`}
           >
             {children}
           </motion.div>

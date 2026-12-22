@@ -325,10 +325,10 @@ export function MobileTrackerPage({ type }: { type: MediaType }) {
                             alt={formatMediaTitle(entry.media, titleLang, shortTitles)}
                             className="h-full w-full object-cover"
                           />
-                          {entry.score ? (
+                          {entry.media.averageScore ? (
                             <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-amber-300 border border-white/10">
                               <Star className="h-2.5 w-2.5 fill-amber-300" />
-                              {entry.score}
+                              {entry.media.averageScore}%
                             </span>
                           ) : null}
                         </Link>
@@ -420,7 +420,7 @@ export function MobileTrackerPage({ type }: { type: MediaType }) {
                             <span>{unit}</span>
                             <RollingNumber value={entry.progress} className="text-slate-200" />
                             <span>/ {total ?? '?'}</span>
-                            {entry.score ? ` · ★ ${entry.score}` : ''}
+                            {entry.media.averageScore ? ` · ★ ${entry.media.averageScore}%` : ''}
                           </div>
                         </Link>
 

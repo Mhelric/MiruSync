@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, BookOpen, Compass, Download, Home, Search, Settings, Tv, User } from 'lucide-react';
@@ -33,11 +33,19 @@ export function MobileLayout({
   const session = useAuthStore((s) => s.session);
   const { updateInfo } = useUpdateState();
   const [searchOpen, setSearchOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    window.scrollTo(0, 0);
+  }, [location.pathname, location.search]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 flex flex-col overflow-x-clip">
+    <div className="h-[100dvh] w-full bg-slate-950 text-slate-50 flex flex-col overflow-hidden">
       {/* Top App Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
+      <header className="shrink-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
         {updateInfo && (
           <button
             type="button"
@@ -133,22 +141,29 @@ export function MobileLayout({
         </div>
       </header>
 
-      {/* Main Scroll Area */}
-      <motion.main
-        key={location.pathname}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={SPRING_SOFT}
-        className={`flex-1 px-3 sm:px-3.5 pt-3.5 sm:pt-4 ${hideBottomNav ? 'pb-8' : 'pb-28'} min-w-0`}
+      {/* Main Scroll Area (isolated so header & bottom dock never pull down) */}
+      <main
+        ref={mainRef}
+        className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain min-w-0`}
       >
-        {children}
-      </motion.main>
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={SPRING_SOFT}
+          className={`px-3 sm:px-3.5 pt-3.5 sm:pt-4 ${
+            hideBottomNav ? 'pb-[max(env(safe-area-inset-bottom),2rem)]' : 'pb-28'
+          } min-w-0`}
+        >
+          {children}
+        </motion.div>
+      </main>
 
       {/* Tactile Floating Mobile Dock with Spring Indicator */}
       {!hideBottomNav && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed bottom-2 left-2.5 right-2.5 z-40 rounded-xl border border-slate-700/70 bg-slate-900/92 backdrop-blur-xl shadow-[0_14px_34px_rgba(0,0,0,0.55)] px-1.5 py-1.5 mb-[env(safe-area-inset-bottom)]"
+          className="mobile-bottom-dock fixed bottom-2 left-2.5 right-2.5 z-40 rounded-xl border border-slate-700/70 bg-slate-900/95 backdrop-blur-xl shadow-[0_14px_34px_rgba(0,0,0,0.55)] px-1.5 py-1.5 mb-[env(safe-area-inset-bottom)]"
         >
           <div className="grid grid-cols-5 gap-0.5">
             {TABS.map(({ path, label, icon: Icon }) => {
@@ -159,7 +174,13 @@ export function MobileLayout({
                   type="button"
                   whileTap={{ scale: 0.92 }}
                   transition={SPRING_SNAPPY}
-                  onClick={() => navigate(path)}
+                  onClick={() => {
+                    if (location.pathname === path) {
+                      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                      navigate(path);
+                    }
+                  }}
                   className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] min-[360px]:text-[11px] font-medium transition-colors cursor-pointer ${
                     active ? 'text-sky-400 font-semibold' : 'text-slate-400'
                   }`}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, X } from 'lucide-react';
 import { useNotifications } from '@mirusync/core';
 import { SPRING_SHEET, SPRING_SNAPPY } from '../lib/springs';
 
@@ -73,16 +73,26 @@ export function NotificationBell() {
               <span className="text-xs font-semibold text-slate-100">
                 Notifications
               </span>
-              {unreadCount > 0 && (
+              <div className="flex items-center gap-2">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void markAllRead()}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 hover:underline cursor-pointer tactile-press"
+                  >
+                    <CheckCheck className="h-3 w-3" />
+                    Mark all read
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => void markAllRead()}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 hover:underline cursor-pointer tactile-press"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close notifications"
+                  className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors cursor-pointer tactile-press"
                 >
-                  <CheckCheck className="h-3 w-3" />
-                  Mark all read
+                  <X className="h-3.5 w-3.5" />
                 </button>
-              )}
+              </div>
             </div>
 
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/70">

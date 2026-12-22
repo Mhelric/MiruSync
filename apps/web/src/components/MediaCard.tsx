@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import { Edit3, Star } from 'lucide-react';
 import {
   formatMediaTitle,
-  formatScore,
   useLocalPrefsStore,
   useSettingsStore,
   type ListEntry,
@@ -29,15 +28,11 @@ interface MediaCardProps {
 export function MediaCard({
   entry,
   layout = 'grid',
-  scoreFormat = 'POINT_10',
   onIncrement,
   onEdit,
 }: MediaCardProps) {
   const titleLang = useSettingsStore((s) => s.settings.title_language);
   const shortTitles = useLocalPrefsStore((s) => s.shortTitles);
-  const scoreFormatOverride = useLocalPrefsStore((s) => s.scoreFormatOverride);
-  const effectiveScoreFormat =
-    scoreFormatOverride === 'ACCOUNT' ? scoreFormat : scoreFormatOverride;
 
   const { media } = entry;
   const title = formatMediaTitle(media, titleLang, shortTitles);
@@ -83,10 +78,10 @@ export function MediaCard({
             <RollingNumber value={entry.progress} />
             <span className="text-slate-500">/{total ?? '?'}</span>
           </span>
-          {entry.score ? (
+          {media.averageScore ? (
             <span className="inline-flex items-center gap-1 rounded-md bg-slate-800/90 px-1.5 py-0.5 text-[11px] font-mono text-amber-300">
               <Star className="h-2.5 w-2.5 fill-amber-300" />
-              {formatScore(entry.score, effectiveScoreFormat)}
+              {media.averageScore}%
             </span>
           ) : null}
           {canIncrement && (
@@ -144,10 +139,10 @@ export function MediaCard({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {entry.score ? (
+          {media.averageScore ? (
             <span className="inline-flex items-center gap-1 rounded-md bg-slate-800/90 px-2 py-1 text-xs font-mono text-amber-300">
               <Star className="h-3 w-3 fill-amber-300" />
-              {formatScore(entry.score, effectiveScoreFormat)}
+              {media.averageScore}%
             </span>
           ) : null}
 
@@ -177,10 +172,10 @@ export function MediaCard({
           loading="lazy"
           className="h-full w-full object-cover group-hover:scale-[1.035] transition-transform duration-500 ease-out"
         />
-        {entry.score ? (
+        {media.averageScore ? (
           <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-slate-950/85 backdrop-blur-xs px-1.5 py-0.5 text-[11px] font-mono text-amber-300 border border-white/10">
             <Star className="h-2.5 w-2.5 fill-amber-300" />
-            {formatScore(entry.score, effectiveScoreFormat)}
+            {media.averageScore}%
           </span>
         ) : null}
         {media.isAdult ? (

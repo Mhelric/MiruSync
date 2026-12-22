@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
 import { Check, Plus, X } from 'lucide-react';
 import {
   EASE_FADE,
@@ -229,6 +229,26 @@ export function TactileSwitch({
   );
 }
 
+let activeSheetLocks = 0;
+let prevMobileBodyOverflow = '';
+
+function lockSheetScroll() {
+  if (typeof document === 'undefined') return;
+  if (activeSheetLocks === 0) {
+    prevMobileBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  activeSheetLocks += 1;
+}
+
+function unlockSheetScroll() {
+  if (typeof document === 'undefined') return;
+  activeSheetLocks = Math.max(0, activeSheetLocks - 1);
+  if (activeSheetLocks === 0) {
+    document.body.style.overflow = prevMobileBodyOverflow;
+  }
+}
+
 export function SpringSheet({
   open,
   onClose,
@@ -236,6 +256,7 @@ export function SpringSheet({
   align = 'bottom',
   className = 'max-w-lg',
   ariaLabel,
+  swipeToClose = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -243,15 +264,27 @@ export function SpringSheet({
   align?: 'bottom' | 'center' | 'top';
   className?: string;
   ariaLabel?: string;
+  swipeToClose?: boolean;
 }) {
+  const dragY = useMotionValue(0);
+  const backdropDragOpacity = useTransform(dragY, [0, 320], [1, 0.2]);
+  const enableSwipe = swipeToClose && align !== 'top';
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      dragY.set(0);
+      return;
+    }
+    lockSheetScroll();
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unlockSheetScroll();
+    };
+  }, [open, onClose, dragY]);
 
   const containerAlign =
     align === 'top'
@@ -260,7 +293,7 @@ export function SpringSheet({
         ? 'items-center p-4'
         : 'items-end';
 
-  const initialY = align === 'top' ? -16 : align === 'center' ? 14 : 36;
+  const initialY = align === 'top' ? -16 : align === 'center' ? 20 : 48;
 
   return (
     <AnimatePresence>
@@ -270,8 +303,9 @@ export function SpringSheet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={EASE_FADE}
+          style={enableSwipe ? { opacity: backdropDragOpacity } : undefined}
           onClick={onClose}
-          className={`fixed inset-0 z-50 flex justify-center bg-slate-950/75 backdrop-blur-xs ${containerAlign}`}
+          className={`fixed inset-0 z-50 flex justify-center bg-slate-950/75 backdrop-blur-xs overscroll-none ${containerAlign}`}
         >
           <motion.div
             role="dialog"
@@ -279,10 +313,24 @@ export function SpringSheet({
             aria-label={ariaLabel}
             initial={{ opacity: 0, y: initialY, scale: align === 'bottom' ? 1 : 0.965 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: initialY * 0.7, scale: align === 'bottom' ? 1 : 0.97 }}
+            exit={{ opacity: 0, y: align === 'top' ? -12 : 140, scale: align === 'bottom' ? 1 : 0.97 }}
             transition={SPRING_SHEET}
+            drag={enableSwipe ? 'y' : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.72 }}
+            dragSnapToOrigin
+            onDragEnd={
+              enableSwipe
+                ? (_, info) => {
+                    if (info.offset.y > 100 || info.velocity.y > 440) {
+                      onClose();
+                    }
+                  }
+                : undefined
+            }
+            style={enableSwipe ? { y: dragY } : undefined}
             onClick={(e) => e.stopPropagation()}
-            className={`w-full ${className}`}
+            className={`w-full ${className} ${enableSwipe ? 'touch-pan-x' : ''}`}
           >
             {children}
           </motion.div>
