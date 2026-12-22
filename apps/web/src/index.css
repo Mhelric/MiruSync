@@ -467,7 +467,8 @@ html.light[data-accent]:not([data-accent="sky"]) .hover\:text-sky-400:hover {
   color: var(--accent-text-light) !important;
 }
 
-html[data-accent]:not([data-accent="sky"]) .bg-sky-500 {
+html[data-accent]:not([data-accent="sky"]) .bg-sky-500,
+html[data-accent]:not([data-accent="sky"]) .bg-sky-400 {
   background-color: var(--accent-solid) !important;
 }
 

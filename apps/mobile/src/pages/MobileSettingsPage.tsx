@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
 import { motion } from 'motion/react';
 import { Bell, Info, LogOut, Moon, Palette, ShieldAlert, Sun, Trash2 } from 'lucide-react';
 import {
@@ -49,6 +50,29 @@ export function MobileSettingsPage() {
   const appearance = useAppearancePrefs();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [appVersion, setAppVersion] = useState(
+    (import.meta.env.VITE_APP_VERSION as string | undefined) || '1.2.41'
+  );
+
+  useEffect(() => {
+    let active = true;
+    CapApp.getInfo()
+      .then((info) => {
+        if (active && info?.version) setAppVersion(info.version.replace(/^v/i, ''));
+      })
+      .catch(() => {});
+    fetch(`${API_BASE}/api/app-version?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { version?: string } | null) => {
+        if (active && data?.version) {
+          setAppVersion(data.version.replace(/^v/i, ''));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleSignOut() {
     saveMobileSession(null);
@@ -324,6 +348,9 @@ export function MobileSettingsPage() {
           <span className="inline-flex items-center gap-2">
             <Info className="h-3.5 w-3.5 text-sky-400" />
             MiruSync Android
+            <span className="rounded-full border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-mono text-slate-300">
+              v{appVersion}
+            </span>
           </span>
           <span className="font-mono">AniList + MyAnimeList</span>
         </section>

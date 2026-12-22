@@ -130,9 +130,15 @@ export function MobileHomePage() {
                 className="absolute inset-0 h-full w-full object-cover"
               />
             </AnimatePresence>
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-slate-950/20" />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to top, oklch(0.115 0.014 255 / 0.92) 0%, oklch(0.115 0.014 255 / 0.56) 45%, oklch(0.115 0.014 255 / 0.16) 100%)',
+              }}
+            />
 
-            <div className="relative z-10 w-full p-4">
+            <div className="relative z-10 w-full p-4 space-y-3">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeHero.id}
@@ -150,12 +156,12 @@ export function MobileHomePage() {
                     />
                   )}
 
-                  <div className="min-w-0 flex-1 space-y-2">
+                  <div className="min-w-0 flex-1 space-y-1.5 pb-0.5">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                      <span className="text-sky-300">Trending</span>
+                      <span className="text-sky-300 font-semibold">Trending</span>
                       {activeHero.averageScore && (
                         <>
-                          <span className="text-slate-500">·</span>
+                          <span className="text-slate-400">·</span>
                           <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
                             <Star className="h-3 w-3 fill-amber-300" />
                             {activeHero.averageScore}%
@@ -167,48 +173,49 @@ export function MobileHomePage() {
                     <h2 className="text-lg font-bold tracking-tight text-white line-clamp-2 leading-snug">
                       {formatMediaTitle(activeHero, titleLang, shortTitles)}
                     </h2>
-
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <motion.div whileTap={{ scale: 0.95 }} transition={SPRING_SNAPPY}>
-                        <Link
-                          to={`/media/${activeHero.type.toLowerCase()}/${encodeURIComponent(
-                            resolveMediaId(activeHero)
-                          )}`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950"
-                        >
-                          Details
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </motion.div>
-
-                      <div className="flex items-center gap-1.5">
-                        {heroItems.map((item, idx) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setHeroIdx(idx)}
-                            aria-label={`Slide ${idx + 1}`}
-                            className="relative h-2 w-5 flex items-center justify-center cursor-pointer"
-                          >
-                            <span
-                              className={`block h-1 rounded-full transition-all ${
-                                idx === heroIdx ? 'w-4 bg-sky-400' : 'w-1.5 bg-slate-500/70'
-                              }`}
-                            />
-                            {idx === heroIdx && (
-                              <motion.span
-                                layoutId="mobile-hero-dot"
-                                transition={SPRING_TACTILE}
-                                className="absolute inset-x-0.5 h-1 rounded-full bg-sky-400"
-                              />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
                   </div>
                 </motion.div>
               </AnimatePresence>
+
+              <div className="flex items-center justify-between gap-2">
+                <motion.div whileTap={{ scale: 0.95 }} transition={SPRING_SNAPPY}>
+                  <Link
+                    to={`/media/${activeHero.type.toLowerCase()}/${encodeURIComponent(
+                      resolveMediaId(activeHero)
+                    )}`}
+                    className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950"
+                  >
+                    Details
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                </motion.div>
+
+                {heroItems.length > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    {heroItems.map((item, idx) => {
+                      const active = idx === heroIdx;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setHeroIdx(idx)}
+                          aria-label={`Slide ${idx + 1}`}
+                          className="h-5 px-0.5 flex items-center justify-center cursor-pointer"
+                        >
+                          <motion.span
+                            initial={false}
+                            animate={{ width: active ? 20 : 6, opacity: active ? 1 : 0.45 }}
+                            transition={SPRING_TACTILE}
+                            className={`block h-1.5 rounded-full ${
+                              active ? 'bg-sky-400' : 'bg-white/70'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </section>
         )}
@@ -257,6 +264,12 @@ export function MobileHomePage() {
                         alt={title}
                         className="h-full w-full object-cover"
                       />
+                      {entry.media.averageScore ? (
+                        <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-amber-300 border border-white/10">
+                          <Star className="h-2.5 w-2.5 fill-amber-300" />
+                          {entry.media.averageScore}%
+                        </span>
+                      ) : null}
                       <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950 via-slate-950/60 to-transparent" />
                       <span className="absolute bottom-2 left-2 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-slate-200 inline-flex items-center gap-0.5">
                         <span>Ep</span>
@@ -340,6 +353,12 @@ export function MobileHomePage() {
                         alt={title}
                         className="h-full w-full object-cover"
                       />
+                      {entry.media.averageScore ? (
+                        <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-amber-300 border border-white/10">
+                          <Star className="h-2.5 w-2.5 fill-amber-300" />
+                          {entry.media.averageScore}%
+                        </span>
+                      ) : null}
                       <span className="absolute bottom-2 left-2 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-mono text-slate-200 inline-flex items-center gap-0.5">
                         <span>Ch</span>
                         <RollingNumber value={entry.progress} />

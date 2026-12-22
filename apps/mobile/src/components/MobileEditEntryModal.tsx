@@ -68,9 +68,12 @@ export function MobileEditEntryModal({
     <SpringSheet open onClose={onClose} align="bottom" ariaLabel={`Edit ${displayTitle}`}>
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl border-t border-slate-700/80 bg-slate-900 p-4 sm:p-5 pb-8 shadow-2xl space-y-4"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-slate-700/80 bg-slate-900 p-4 sm:p-5 pb-8 shadow-2xl space-y-4"
       >
-        <div className="mx-auto h-1 w-10 rounded-full bg-slate-700" />
+        <div
+          aria-hidden="true"
+          className="mx-auto h-1.5 w-10 rounded-full bg-slate-700/90 touch-none"
+        />
 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

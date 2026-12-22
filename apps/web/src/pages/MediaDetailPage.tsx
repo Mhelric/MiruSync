@@ -305,94 +305,96 @@ export function MediaDetailPage() {
 
         const tagsBlock =
           media.tags && media.tags.length > 0 ? (
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 md:rounded-none md:border-0 md:bg-transparent md:p-0 space-y-2.5">
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-3.5 sm:p-4">
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setShowTagsMobile((v) => !v)}
-                  className="md:pointer-events-none flex flex-1 items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer md:cursor-default"
+                  className="flex flex-1 items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer"
                 >
                   <span>Tags ({visibleTags.length})</span>
-                  <span className="md:hidden">
-                    {showTagsMobile ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
-                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-300 ${
+                      showTagsMobile ? 'rotate-180' : ''
+                    }`}
+                  />
                 </button>
-                {media.tags.some((t) => t.isSpoiler) && (
+                {showTagsMobile && media.tags.some((t) => t.isSpoiler) && (
                   <button
                     type="button"
                     onClick={() => setShowSpoilerTags((s) => !s)}
-                    className={`${
-                      showTagsMobile ? 'inline-block' : 'hidden md:inline-block'
-                    } text-[11px] text-sky-400 hover:underline cursor-pointer`}
+                    className="text-[11px] text-sky-400 hover:underline cursor-pointer"
                   >
                     {showSpoilerTags ? 'Hide spoilers' : 'Show spoilers'}
                   </button>
                 )}
               </div>
               <div
-                className={`${
-                  showTagsMobile ? 'flex' : 'hidden md:flex'
-                } flex-wrap gap-1.5`}
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                  showTagsMobile ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
               >
-                {visibleTags.slice(0, 14).map((t) => (
-                  <span
-                    key={t.name}
-                    className={`rounded-md border px-2 py-0.5 text-[11px] ${
-                      t.isSpoiler
-                        ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                        : 'border-slate-800 bg-slate-900/70 text-slate-300'
-                    }`}
-                  >
-                    {t.name}
-                    {t.rank ? ` · ${t.rank}%` : ''}
-                  </span>
-                ))}
+                <div className="overflow-hidden">
+                  <div className="flex flex-wrap gap-2 pt-3">
+                    {visibleTags.slice(0, 14).map((t) => (
+                      <span
+                        key={t.name}
+                        className={`rounded-md border px-2.5 py-1 text-xs ${
+                          t.isSpoiler
+                            ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                            : 'border-slate-800 bg-slate-950/60 text-slate-300'
+                        }`}
+                      >
+                        {t.name}
+                        {t.rank ? ` · ${t.rank}%` : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           ) : null;
 
         const linksBlock =
           media.streamingLinks && media.streamingLinks.length > 0 ? (
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 md:rounded-none md:border-0 md:bg-transparent md:p-0 space-y-2.5">
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/50 p-3.5 sm:p-4">
               <button
                 type="button"
                 onClick={() => setShowLinksMobile((v) => !v)}
-                className="md:pointer-events-none flex w-full items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer md:cursor-default"
+                className="flex w-full items-center justify-between text-xs font-semibold text-slate-300 cursor-pointer"
               >
                 <span>
                   {type === 'ANIME' ? 'Where to Watch & Links' : 'External Links'} (
                   {media.streamingLinks.length})
                 </span>
-                <span className="md:hidden">
-                  {showLinksMobile ? (
-                    <ChevronUp className="h-4 w-4" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )}
-                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-300 ${
+                    showLinksMobile ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
               <div
-                className={`${
-                  showLinksMobile ? 'flex' : 'hidden md:flex'
-                } flex-wrap gap-2`}
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                  showLinksMobile ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
               >
-                {media.streamingLinks.map((link) => (
-                  <a
-                    key={link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 hover:border-slate-600 px-3 py-1.5 text-xs text-slate-200 transition-colors"
-                  >
-                    <ExternalSiteIcon site={link.site} className="h-4 w-4" />
-                    <span>{link.site}</span>
-                    <ExternalLink className="h-3 w-3 text-slate-400" />
-                  </a>
-                ))}
+                <div className="overflow-hidden">
+                  <div className="flex flex-wrap gap-2 pt-3">
+                    {media.streamingLinks.map((link) => (
+                      <a
+                        key={link.url}
+                        href={link.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-slate-600 px-3 py-1.5 text-xs text-slate-200 transition-colors"
+                      >
+                        <ExternalSiteIcon site={link.site} className="h-4 w-4" />
+                        <span>{link.site}</span>
+                        <ExternalLink className="h-3 w-3 text-slate-400" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           ) : null;

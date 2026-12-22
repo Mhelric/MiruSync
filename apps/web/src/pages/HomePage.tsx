@@ -143,7 +143,7 @@ export function HomePage() {
               aria-hidden="true"
               initial={false}
               animate={{
-                opacity: idx === heroIdx ? 0.5 : 0,
+                opacity: idx === heroIdx ? 0.78 : 0,
                 scale: idx === heroIdx ? 1 : 1.035,
               }}
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
@@ -154,7 +154,7 @@ export function HomePage() {
             className="hidden sm:block absolute inset-0 pointer-events-none"
             style={{
               background:
-                'linear-gradient(95deg, oklch(0.13 0.014 255 / 0.96) 0%, oklch(0.13 0.014 255 / 0.78) 48%, oklch(0.13 0.014 255 / 0.35) 100%)',
+                'linear-gradient(95deg, oklch(0.115 0.014 255 / 0.88) 0%, oklch(0.115 0.014 255 / 0.56) 44%, oklch(0.115 0.014 255 / 0.14) 100%)',
             }}
           />
 
@@ -253,30 +253,27 @@ export function HomePage() {
 
               {heroSlides.length > 1 && (
                 <div className="flex items-center gap-1.5">
-                  {heroSlides.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setHeroIdx(idx)}
-                      aria-label={`Show ${formatMediaTitle(s, titleLang)}`}
-                      className="relative h-2 w-6 flex items-center justify-center cursor-pointer"
-                    >
-                      <span
-                        className={`block h-1 rounded-full transition-all duration-300 ${
-                          idx === heroIdx
-                            ? 'w-5 bg-sky-400'
-                            : 'w-2 bg-white/30 hover:bg-white/55'
-                        }`}
-                      />
-                      {idx === heroIdx && (
+                  {heroSlides.map((s, idx) => {
+                    const active = idx === heroIdx;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setHeroIdx(idx)}
+                        aria-label={`Show ${formatMediaTitle(s, titleLang)}`}
+                        className="h-5 px-0.5 flex items-center justify-center cursor-pointer"
+                      >
                         <motion.span
-                          layoutId="hero-slide-dot"
+                          initial={false}
+                          animate={{ width: active ? 22 : 6, opacity: active ? 1 : 0.45 }}
                           transition={SPRING_TACTILE}
-                          className="absolute inset-x-0.5 h-1 rounded-full bg-sky-400"
+                          className={`block h-1.5 rounded-full ${
+                            active ? 'bg-sky-400' : 'bg-white/70 hover:bg-white'
+                          }`}
                         />
-                      )}
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

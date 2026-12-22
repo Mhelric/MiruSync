@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, CheckCheck, Clock, Settings } from 'lucide-react';
+import { Bell, CheckCheck, Clock, Settings, X } from 'lucide-react';
 import {
   formatMediaTitle,
   useMediaList,
@@ -141,6 +141,14 @@ export function MobileNotificationBell() {
                 className="text-slate-400 hover:text-slate-100 cursor-pointer tactile-press"
               >
                 <Settings className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close notifications"
+                className="rounded-md p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer tactile-press"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>

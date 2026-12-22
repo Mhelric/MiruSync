@@ -82,7 +82,11 @@ export function EditEntryModal({
       className="max-w-lg"
       ariaLabel={`Edit ${displayTitle}`}
     >
-      <div className="max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-slate-700/80 bg-slate-900 p-5 sm:p-6 shadow-2xl">
+      <div className="max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-xl border border-slate-700/80 bg-slate-900 p-5 sm:p-6 shadow-2xl">
+        <div
+          aria-hidden="true"
+          className="mx-auto -mt-2 mb-4 h-1.5 w-10 rounded-full bg-slate-700/90 cursor-grab active:cursor-grabbing touch-none"
+        />
         <div className="flex items-start justify-between gap-4 mb-5">
           <div className="min-w-0">
             <p className="text-xs font-medium text-sky-400">
